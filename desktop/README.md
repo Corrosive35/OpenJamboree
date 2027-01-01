@@ -30,7 +30,8 @@ and the workflow is tried again once a day.
 
 A Steam Deck has no compiler and no X11 headers, so the AppImage brings Python, SDL2 and the release's runtime already
 built, and downloads the GCC that `tool/get_deps.py` pins. `linux/prepare_appimage.py` makes those two changes around
-upstream's `launcher/prepare.py`; everything else in the setup is upstream's. Needs glibc 2.35 or newer (Ubuntu 22.04).
+upstream's `launcher/prepare.py`; everything else in the setup is upstream's. It also escapes the install folder in that
+GCC's `specs` file, or linking fails when the folder's name has a space. Needs glibc 2.35 or newer (Ubuntu 22.04).
 
 ## Where things go
 
