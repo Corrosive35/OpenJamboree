@@ -125,6 +125,7 @@ It depends on `recomplauncher.json` and on `prepare.py`'s `progress <0..1> <text
 player's files also uses `dump_state.problem`, `games/openjamboree_build.json` and `prepare.nsp_extract`, `check_inputs`,
 `stamp`, `run_logged`, `sha256` and `KNOWN_MAIN`; Linux uses `prepare.run`, `prepare.setup_compiler`, `prepare.main`,
 `setup.py --deps-only` and `switchrecomp.py --build-runtime`. After changing any of those, run `desktop/tests/e2e.py`.
+After changing how the launcher updates itself, run `desktop/tests/update.py` on a packed launcher.
 
 ### Building the native runtime
 
