@@ -14,7 +14,7 @@ Last updated 2026-12-12. Keep this table current with every change (see `AGENTS.
 | Graphics cards | tested on NVIDIA. AMD: upstream 1.0.5's crash fixes taken (bug 42), but recent AMD cards still crash inside the driver about 3 s in (bug 54: large draw batches now retain their source buffers until readback just like small ones; the crash signature still occurs on v0.4.15 and needs AMD validation; logs can name known queued OpenGL operations from the running build, not the cause). First AMD player report (RX 6600, 2026-12-07): runs, with low FPS and some textures wrong; no log yet. AMD on Windows now uses driver exclusive mode like Intel (bug 61: an RX 6800 XT hung at the title). Laptops with two GPUs ask the driver for the dedicated one (bug 59) |
 | Widescreen | 16:10, 21:9, 32:9 or the window's shape from the Esc menu (Graphics), applied live, HUD kept at its shape (bug 47), on Windows and Linux. OpenGL only: with renderer=vulkan or eden the picture stays 16:9 (bug 50). Not yet played by the owner |
 | Setup from the Recomp Launcher | an unpacking failure now says why (keys, disk full, damaged .nsp, permission) instead of `exit 3762504530` (bug 48). The Windows zip has no exe of its own: `README.txt` opens with how to start it, and packaging fails without the files the launcher runs (bug 53). The setup step writes `games/setup.log`, so a failed setup's report carries a log (bug 55). While checking inputs, setup.log identifies which package the reader is checking (bug 71). |
-| Desktop launcher (`desktop/`) | `OpenJamboree.exe` and an AppImage, built by CI for each release of the main project. Tested on Windows through a whole setup and updates, with and without the original files, on a made-up game; not yet with a real dump, and not on a Steam Deck. `desktop/README.md` |
+| Desktop launcher (`desktop/`) | `OpenJamboree.exe` and an AppImage, built by CI for each release of the main project. Tested on Windows through a whole setup and updates, with and without the original files, on a made-up game, and its own update between two releases; not yet with a real dump, and not on a Steam Deck. `desktop/README.md` |
 | Problem reports | a fatal error or crash asks to open a prefilled GitHub issue (log excerpt scrubbed of user name, home folder and nickname), a failed setup prints the link. Graphics-driver crashes preserve a bounded diagnostic summary, not raw queue data. Posting needs the player's own Submit (bug 62). Checked on Windows in background runs and via the print-only CLI on Linux; browser Submit not tested. Normal empty nonblocking UDP receives no longer crowd the log (bug 70). |
 | On-screen text | some sentences drawn with letters missing now and then (bug 43, open) |
 | White screen freeze after the loading screen | **fixed** (bug 1) |
@@ -1415,6 +1415,18 @@ non-Apple path are unchanged. The test retains the complete result and exception
 checks the incident's four input bit patterns against an actual ARM instruction on arm64.
 This is not a Mac gameplay or frame-rate measurement.
 
+### Desktop launcher: the update did not reopen it on Windows (fixed)
+
+- **Seen:** 2027-01-01, launchers 0.4.18.1 and 0.4.18.2. A click on "Update" in the published 0.4.18.1 replaced the `.exe`
+  (the hash matched the release), then showed "The update failed:" without a reason and stayed open.
+- **Cause:** a single-file .NET program reads an assembly from its own `.exe`, by path, the first time it is used. By then
+  the new build was at that path: `FileNotFoundException` for `System.Diagnostics.Process`, needed to start it.
+- **Fix:** every referenced assembly is loaded before the file is replaced (`desktop/Core/Updater.cs`).
+- **Checked:** the same click with the fix closes the window and opens 0.4.18.2, in 4 and 8 seconds.
+  `desktop/tests/update.py` fails on the published code with the same exception and passes with the fix; CI runs it before
+  each release, on both systems. A launcher already published keeps the fault for its own next update.
+- **Also:** a download that stopped halfway was waited for without end; it is given up after 30 seconds without data.
+
 ## 3. Features added
 
 - Desktop launcher, 2027-01-01 (`desktop/`): one file to double-click on Windows and Linux. It carries the release package,
@@ -1760,7 +1772,7 @@ Review images are in `_work/save-library/review-2026-11-26` (local only, not com
 | M19 | Alt-tab freeze (bug 58) | Put another window in front of the fullscreen game for a while, then come back, a few times. If it ever freezes again instead of resuming, leave it open a minute and send `SuperMarioPartyJamboree.log` (look for `mutex ... repaired (frozen owner)`) | pending |
 
 ## 8. Next steps
-Desktop launcher: run one setup from a real dump on Windows, one on a Steam Deck, and one self-update between two releases.
+Desktop launcher: run one setup from a real dump on Windows, one on a Steam Deck, and one self-update of the AppImage there.
 Its translations other than English and French: have a native speaker read each `desktop/lang/` file.
 For issue #37's separate country-message report, identify the setup stage, package/launcher version and
 exact short error or HTTP status before assigning a cause. No keys, game files, URLs or full log needed.

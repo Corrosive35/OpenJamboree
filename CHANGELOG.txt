@@ -3,6 +3,9 @@ OpenJamboree (Super Mario Party Jamboree on Switch2Recomp 0.4.1) - fork Fulixts/
 Newest first. Every change adds its line here (see AGENTS.md); details, evidence and causes are in
 docs/JAMBOREE_PORT.md under the bug number.
 
+- Desktop launcher: on Windows, "Update" installs the new launcher and now reopens it. Until launcher 0.4.18.2 it said the
+  update had failed although the new file was in place; closing and opening it again is enough. A download that
+  stops halfway is given up after 30 seconds instead of waiting forever.
 - Desktop launcher: updates no longer need your .nsp files and prod.keys; they use the game data unpacked by the first
   setup. The launcher asks for the files again only if that data is missing or damaged, or a release needs a newer update.
 - Desktop launcher: ten languages (English, French, German, Spanish, Italian, Dutch, Brazilian Portuguese, Japanese, Korean,

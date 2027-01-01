@@ -302,7 +302,7 @@ public sealed class MainViewModel : Observable
         }
         catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException or OperationCanceledException or Win32Exception)
         {
-            updating = false; CanUpdate = true; SetUpdateText(() => L.UpdateFailed(L.Upstream(e.Message)));
+            updating = false; CanUpdate = true; SetUpdateText(() => L.UpdateFailed(e.Message.Length > 0 ? L.Upstream(e.Message) : e.GetType().Name));
             return false;
         }
         finally { updating = false; Changed(nameof(CanPlay)); }

@@ -92,7 +92,9 @@ public sealed class UpdateInstallTests : IDisposable
             while (http.IsListening)
             {
                 var c = await http.GetContextAsync();
-                c.Response.ContentLength64 = content.Length; await c.Response.OutputStream.WriteAsync(content); c.Response.Close();
+                c.Response.ContentLength64 = content.Length;
+                if (c.Request.Url!.AbsolutePath == "/stalls") { await c.Response.OutputStream.WriteAsync(content.AsMemory(0, 1000)); await c.Response.OutputStream.FlushAsync(); continue; }
+                await c.Response.OutputStream.WriteAsync(content); c.Response.Close();
             }
         });
     }
@@ -107,6 +109,16 @@ public sealed class UpdateInstallTests : IDisposable
         await Updater.InstallAsync(Release(Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant()), self, f => last = f, default);
         Assert.Equal(content, File.ReadAllBytes(self)); Assert.Equal(1, last);
         Assert.False(File.Exists(self + ".new"));
+    }
+
+    [Fact]
+    public async Task A_download_that_stops_halfway_is_given_up()
+    {
+        var self = t.Write("OpenJamboree.exe", "old"); var limit = Updater.StallLimit;
+        Updater.StallLimit = TimeSpan.FromSeconds(1);
+        try { await Assert.ThrowsAsync<InvalidDataException>(() => Updater.InstallAsync(Release("") with { AssetUrl = url + "stalls" }, self, _ => { }, default).WaitAsync(TimeSpan.FromSeconds(20))); }
+        finally { Updater.StallLimit = limit; }
+        Assert.Equal(["OpenJamboree.exe"], Directory.GetFiles(t.Path).Select(Path.GetFileName));
     }
 
     [Theory]

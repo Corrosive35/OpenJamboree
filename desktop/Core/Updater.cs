@@ -2,6 +2,7 @@
 // Looks for a newer launcher in the GitHub releases of the repository that published this one, and replaces itself.
 using System.Diagnostics;
 using System.Net.Http.Headers;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -11,12 +12,13 @@ public sealed record Release(Version Version, string PageUrl, string AssetUrl, l
 
 public static class Updater
 {
-    public static async Task<Release?> CheckAsync(CancellationToken cancel = default)
+    /// <param name="releases">another list than the publishing repository's (tests/update.py)</param>
+    public static async Task<Release?> CheckAsync(string? releases = null, CancellationToken cancel = default)
     {
-        if (AppInfo.UpdateRepository.Length == 0) return null;
+        if (releases == null && AppInfo.UpdateRepository.Length == 0) return null;
         using var http = Client();
         http.Timeout = TimeSpan.FromSeconds(20);
-        var json = await http.GetStringAsync($"https://api.github.com/repos/{AppInfo.UpdateRepository}/releases?per_page=30", cancel);
+        var json = await http.GetStringAsync(releases ?? $"https://api.github.com/repos/{AppInfo.UpdateRepository}/releases?per_page=30", cancel);
         return Newest(json, AppInfo.Version, AppInfo.AssetName);
     }
 
@@ -41,6 +43,9 @@ public static class Updater
         return best;
     }
 
+    /// <summary>a connection that sends nothing for this long is given up; HttpClient's own timeout ends with the headers</summary>
+    internal static TimeSpan StallLimit = TimeSpan.FromSeconds(30);
+
     /// <summary>downloads the release next to the running file and puts it in its place; the caller then restarts it</summary>
     public static async Task InstallAsync(Release release, string self, Action<double> progress, CancellationToken cancel)
     {
@@ -55,7 +60,14 @@ public static class Updater
                 await using var source = await response.Content.ReadAsStreamAsync(cancel);
                 await using var target = File.Create(next);
                 var buffer = new byte[1 << 17]; long done = 0;
-                for (int n; (n = await source.ReadAsync(buffer, cancel)) > 0;)
+                using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+                async Task<int> Read()
+                {
+                    stall.CancelAfter(StallLimit);
+                    try { return await source.ReadAsync(buffer, stall.Token); }
+                    catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { throw new InvalidDataException("The download is damaged. Try again."); }
+                }
+                for (int n; (n = await Read()) > 0;)
                 {
                     hash.AppendData(buffer, 0, n);
                     await target.WriteAsync(buffer.AsMemory(0, n), cancel);
@@ -65,9 +77,24 @@ public static class Updater
                     !Convert.ToHexString(hash.GetHashAndReset()).Equals(release.Sha256, StringComparison.OrdinalIgnoreCase)))
                     throw new InvalidDataException("The download is damaged. Try again.");
             }
+            LoadAssemblies();
             Replace(self, next);
         }
         catch { File.Delete(next); throw; }
+    }
+
+    /// <summary>A single-file .exe reads an assembly from its own path the first time it is used. Once another build is there
+    /// that fails, so everything the rest of this run may need (starting the new one, closing) is loaded before.</summary>
+    static void LoadAssemblies()
+    {
+        var seen = new HashSet<string>();
+        void Load(Assembly from)
+        {
+            foreach (var name in from.GetReferencedAssemblies().Where(n => seen.Add(n.FullName)))
+                try { Load(Assembly.Load(name)); }
+                catch (Exception e) when (e is IOException or BadImageFormatException) { }   // a reference nothing uses isn't packed
+        }
+        Load(Assembly.GetExecutingAssembly());
     }
 
     static void Replace(string self, string next)

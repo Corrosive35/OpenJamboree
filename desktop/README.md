@@ -61,7 +61,8 @@ Inter doesn't draw. `dotnet test desktop/tests/Unit` then checks the file and th
 | The launcher's settings (paths and language) | `%LOCALAPPDATA%\OpenJamboree Launcher` | `~/.config/openjamboree-launcher` |
 
 Options: `--play` starts the game right away when it is built (for a Steam shortcut), `--setup --input game=... --input
-update=... --input keys=...` does the setup without a window (an update needs no `--input`), `--install-dir` picks the folder.
+update=... --input keys=...` does the setup without a window (an update needs no `--input`), `--install-dir` picks the folder,
+`--update` installs the newest launcher, if there is one, and opens it.
 
 ## Building it
 
@@ -77,5 +78,7 @@ Both write to `desktop/out/`. Tests:
 
 - `dotnet test desktop/tests/Unit`: the logic, and the window drawn without a desktop (`SCREENSHOTS=<folder>` keeps the pictures).
 - `python desktop/tests/e2e.py --launcher ... --payload desktop/out/payload.zip --fake-extract ...`: the whole setup,
-  updates with and without the files, damaged data and a wrong file, on a one-function program made by `tests/FakeExtract` in the place of the game. No Nintendo data;
-  the built program is never started.
+  updates with and without the files, damaged data and a wrong file, on a one-function program made by `tests/FakeExtract`
+  in the place of the game. No Nintendo data; the built program is never started.
+- `python desktop/tests/update.py --launcher ... --other <any program>`: a copy of the launcher updates itself from a local
+  server and starts what it downloaded. It needs the packed launcher: the unit tests can't see what a single-file `.exe` does.

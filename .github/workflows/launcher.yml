@@ -96,10 +96,14 @@ jobs:
           for ($i = 0; $i -lt 60 -and -not $p.HasExited -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep 1; $p.Refresh() }
           if ($p.HasExited -or $p.MainWindowTitle -ne 'OpenJamboree') { throw "no window (title '$($p.MainWindowTitle)')" }
           $p.Kill()
-      - name: Whole setup on a made-up game
+      - name: The launcher updates itself
         shell: bash
         run: |
           dotnet publish desktop/tests/FakeExtract -c Release -r win-x64 -o "$RUNNER_TEMP/fake" -v q
+          python desktop/tests/update.py --launcher desktop/out/OpenJamboree.exe --other "$RUNNER_TEMP/fake/nsp_extract.exe"
+      - name: Whole setup on a made-up game
+        shell: bash
+        run: |
           python desktop/tests/e2e.py --launcher desktop/out/OpenJamboree.exe --payload desktop/out/payload.zip \
             --fake-extract "$RUNNER_TEMP/fake/nsp_extract.exe" --gcc upstream/gcc
       - uses: actions/upload-artifact@v4
@@ -133,9 +137,12 @@ jobs:
         run: APPIMAGE_EXTRACT_AND_RUN=1 desktop/out/OpenJamboree-x86_64.AppImage --self-test
       - name: The window opens
         run: xvfb-run -a bash desktop/tests/window.sh desktop/out/OpenJamboree-x86_64.AppImage
-      - name: Whole setup on a made-up game, on Ubuntu 22.04 without a compiler or headers
+      - name: The launcher updates itself
         run: |
           dotnet publish desktop/tests/FakeExtract -c Release -r linux-x64 --self-contained -o /tmp/fake -v q
+          python3 desktop/tests/update.py --launcher desktop/out/OpenJamboree-x86_64.AppImage --other /tmp/fake/nsp_extract
+      - name: Whole setup on a made-up game, on Ubuntu 22.04 without a compiler or headers
+        run: |
           docker run --rm -v "$PWD/desktop:/desktop:ro" -v /tmp/fake:/fake:ro ubuntu:22.04 bash -ec '
             apt-get update -qq && apt-get install -y -qq --no-install-recommends python3 ca-certificates libstdc++6 >/dev/null
             if command -v gcc; then exit 1; fi
