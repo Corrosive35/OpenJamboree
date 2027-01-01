@@ -1420,7 +1420,8 @@ This is not a Mac gameplay or frame-rate measurement.
 - Desktop launcher, 2027-01-01 (`desktop/`): one file to double-click on Windows and Linux. It carries the release package,
   drives `launcher/prepare.py` from `recomplauncher.json`, starts the game and replaces itself when a newer
   `launcher-v*` release is out. The AppImage brings Python, SDL2 and the built runtime and gets the pinned GCC, so a
-  system without a compiler or X11 headers can set the game up.
+  system without a compiler or X11 headers can set the game up. Ten languages, one file each in `desktop/lang/`, picked
+  from the system or in the window; the unit tests check every file and draw every screen in every language.
 - GitHub issue link on errors, 2026-12-08 (bug 62): a crash or fatal error asks "Open a GitHub issue with this
   error?" and a failed setup prints the link; the report is prefilled from the log, scrubbed of the user name, home
   folder, nickname and key-like hex, and only the player's own Submit sends it.
@@ -1758,6 +1759,7 @@ Review images are in `_work/save-library/review-2026-11-26` (local only, not com
 
 ## 8. Next steps
 Desktop launcher: run one setup from a real dump on Windows, one on a Steam Deck, and one self-update between two releases.
+Its translations other than English and French: have a native speaker read each `desktop/lang/` file.
 For issue #37's separate country-message report, identify the setup stage, package/launcher version and
 exact short error or HTTP status before assigning a cause. No keys, game files, URLs or full log needed.
 Retest cold-scene pacing on the reporting GPUs, the 45% installation with a fresh authorized dump, and the

@@ -13,6 +13,8 @@ public enum Screen { Setup, Working, Failed, Ready }
 public abstract class Observable : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
+    /// <summary>the texts in the current language</summary>
+    public Strings L => Strings.Current;
     protected void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));
     protected bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {
@@ -24,19 +26,19 @@ public abstract class Observable : INotifyPropertyChanged
 public sealed class InputRow(InputSpec spec) : Observable
 {
     public InputSpec Spec => spec;
-    public string Name => Strings.InputName(spec.Id, spec.Label);
+    public string Name => L.InputName(spec.Id, spec.Label);
     string path = "";
     public string Path { get => path; set { if (Set(ref path, value)) Refresh(); } }
     public bool IsOk => path.Length > 0 && File.Exists(path);
     public bool IsGone => path.Length > 0 && !IsOk;
-    public string Display => path.Length == 0 ? Strings.NotPicked : IsOk ? System.IO.Path.GetFileName(path) : Strings.FileGone;
-    public void Refresh() { Changed(nameof(IsOk)); Changed(nameof(IsGone)); Changed(nameof(Display)); }
+    public string Display => path.Length == 0 ? L.NotPicked : IsOk ? System.IO.Path.GetFileName(path) : L.FileGone;
+    public void Refresh() => Changed("");
 }
 
 public sealed class SettingRow : Observable
 {
     readonly SettingSpec spec; readonly IniFile ini;
-    public string Name => Strings.SettingName(spec.Id, spec.Label);
+    public string Name => L.Upstream(spec.Label);
     public string Help => spec.Help;
     public IReadOnlyList<string> Choices { get; }
     int selected;
@@ -44,7 +46,7 @@ public sealed class SettingRow : Observable
     public SettingRow(SettingSpec spec, IniFile ini)
     {
         this.spec = spec; this.ini = ini;
-        Choices = spec.Choices.Select(c => Strings.ChoiceName(spec.Id, c.Label)).ToList();
+        Choices = spec.Choices.Select(c => L.Upstream(c.Label)).ToList();
         // -1 (nothing selected) when the .ini holds a combination no choice describes, like a host's IP
         selected = spec.Choices.ToList().FindIndex(c => c.Set.All(kv => (ini.Get(kv.Key) ?? spec.Defaults.GetValueOrDefault(kv.Key, "")) == kv.Value));
     }
@@ -67,6 +69,7 @@ public sealed class MainViewModel : Observable
     public MainViewModel(GameSetup setup, Settings settings)
     {
         this.setup = setup; this.settings = settings;
+        Strings.Current = Strings.Match(settings.Language.Length > 0 ? settings.Language : Strings.SystemLanguage());
         Inputs = setup.Manifest.Inputs.Select(i => new InputRow(i) { Path = settings.Inputs.GetValueOrDefault(i.Id, "") }).ToList();
         timer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Changed(nameof(ElapsedText)));
         timer.Stop();
@@ -75,7 +78,8 @@ public sealed class MainViewModel : Observable
     }
 
     // ---------------------------------------------------------------- what the window shows
-    Screen screen; double progress; string phase = "", error = "", updateText = ""; bool showLog, gameRunning, updating, canUpdate;
+    Screen screen; double progress; bool showLog, gameRunning, updating, canUpdate;
+    Func<string>? phase, error, updateText;   // not the text itself, so it follows a change of language
     public Screen Screen { get => screen; private set { if (Set(ref screen, value)) foreach (var n in new[] { nameof(IsSetup), nameof(IsWorking), nameof(IsFailed), nameof(IsReady), nameof(ShowLogArea) }) Changed(n); } }
     public bool IsSetup => Screen == Screen.Setup;
     public bool IsWorking => Screen == Screen.Working;
@@ -86,26 +90,44 @@ public sealed class MainViewModel : Observable
     public ObservableCollection<string> Log { get; } = [];
     public IReadOnlyList<SettingRow> SettingRows { get; private set; } = [];
     public double Progress { get => progress; private set { if (Set(ref progress, value)) Changed(nameof(Percent)); } }
-    public string Percent => $"{Math.Floor(Progress * 100):0} %";
-    public string Phase { get => phase; private set => Set(ref phase, value); }
-    public string Error { get => error; private set { if (Set(ref error, value)) Changed(nameof(HasError)); } }
-    public bool HasError => Error.Length > 0;
+    public string Percent => L.Percent(Progress);
+    public string Phase => phase?.Invoke() ?? "";
+    public string Error => error?.Invoke() ?? "";
+    public bool HasError => error != null;
+    void SetPhase(Func<string> text) { phase = text; Changed(nameof(Phase)); }
+    void SetError(Func<string>? text) { error = text; Changed(nameof(Error)); Changed(nameof(HasError)); }
+    void SetUpdateText(Func<string> text) { updateText = text; Changed(nameof(UpdateText)); Changed(nameof(HasUpdateText)); }
     public bool ShowLog { get => showLog; set => Set(ref showLog, value); }
     public bool IsUpdate { get; private set; }
-    public string WorkingTitle => IsUpdate ? Strings.UpdatingTitle : Strings.WorkingTitle;
-    public string ElapsedText => Strings.Elapsed(clock.Elapsed);
-    public string VersionText => Strings.VersionLine(AppInfo.Version.ToString());
+    public string WorkingTitle => IsUpdate ? L.UpdatingTitle : L.WorkingTitle;
+    public string ElapsedText => L.Elapsed(clock.Elapsed);
+    public string VersionText => L.VersionLine(AppInfo.Version.ToString());
     public bool GameRunning { get => gameRunning; private set { if (Set(ref gameRunning, value)) { Changed(nameof(CanPlay)); Changed(nameof(PlayText)); } } }
     public bool CanPlay => !GameRunning && !updating;
-    public string PlayText => GameRunning ? Strings.Playing : Strings.Play;
+    public string PlayText => GameRunning ? L.Playing : L.Play;
     public bool CanInstall => !setup.MissingInputs(Context).Any();
-    public string UpdateText { get => updateText; private set { if (Set(ref updateText, value)) Changed(nameof(HasUpdateText)); } }
-    public bool HasUpdateText => UpdateText.Length > 0;
+    public string UpdateText => updateText?.Invoke() ?? "";
+    public bool HasUpdateText => updateText != null;
     public bool CanUpdate { get => canUpdate; private set => Set(ref canUpdate, value); }
     public string? ReleasePage => release?.PageUrl;
     public string InstallDir => settings.InstallDir;
-    public string SpaceText { get { var gb = FreeGb(); return gb == null ? "" : gb < WantedGb ? Strings.LowSpace(gb.Value) : Strings.FreeSpace(gb.Value); } }
+    public string SpaceText { get { var gb = FreeGb(); return gb == null ? "" : gb < WantedGb ? L.LowSpace(gb.Value, WantedGb) : L.FreeSpace(gb.Value); } }
     public bool IsSpaceLow => FreeGb() < WantedGb;
+
+    public IReadOnlyList<Strings> Languages => Strings.All;
+    public Strings Language
+    {
+        get => Strings.Current;
+        set
+        {
+            if (value == null || value == Strings.Current) return;   // null: the list between two states
+            Strings.Current = value;
+            settings.Language = value.Code; settings.Save();
+            foreach (var i in Inputs) i.Refresh();
+            LoadSettings();
+            Changed("");   // every text
+        }
+    }
 
     PathContext Context => new(settings.InstallDir, Inputs.ToDictionary(i => i.Spec.Id, i => i.Path));
 
@@ -178,7 +200,7 @@ public sealed class MainViewModel : Observable
         if (running != null || updating) return;
         if (!CanInstall) { EditFiles(); return; }
         IsUpdate = Package.InstalledVersion(settings.InstallDir) != null; Changed(nameof(WorkingTitle));
-        Log.Clear(); Error = ""; Progress = 0; Phase = Strings.Phase("Installing OpenJamboree"); ShowLog = false;
+        Log.Clear(); SetError(null); Progress = 0; SetPhase(() => L.Upstream("Installing OpenJamboree")); ShowLog = false;
         Screen = Screen.Working; clock.Restart(); Changed(nameof(ElapsedText)); timer.Start();
         using var cancel = running = new CancellationTokenSource();
         try
@@ -190,7 +212,7 @@ public sealed class MainViewModel : Observable
         catch (OperationCanceledException) { EditFiles(); }
         catch (Exception e)
         {
-            Error = Strings.Failure(e.Message);
+            SetError(() => L.Upstream(e.Message));
             ShowLog = true;
             Screen = Screen.Failed;
         }
@@ -199,7 +221,7 @@ public sealed class MainViewModel : Observable
 
     void OnEvent(SetupEvent e)
     {
-        if (e.Fraction is { } f) { Progress = Math.Clamp(f, 0, 1); Phase = Strings.Phase(e.Text); return; }
+        if (e.Fraction is { } f) { Progress = Math.Clamp(f, 0, 1); SetPhase(() => L.Upstream(e.Text)); return; }
         if (Log.Count >= LogLines) Log.RemoveAt(0);
         Log.Add(e.Text);
     }
@@ -207,11 +229,11 @@ public sealed class MainViewModel : Observable
     /// <summary>puts the window in a state that takes a real build to reach (the tests draw it)</summary>
     internal void Preview(Screen to, double fraction, string line, string failure)
     {
-        OnEvent(new SetupEvent(fraction, line)); Error = Strings.Failure(failure); ShowLog = to == Screen.Failed; Screen = to;
+        OnEvent(new SetupEvent(fraction, line)); SetError(failure.Length == 0 ? null : () => L.Upstream(failure)); ShowLog = to == Screen.Failed; Screen = to;
     }
 
     public bool IsBusy => running != null;
-    public void Cancel() { if (running == null) return; Phase = Strings.Cancelling; running.Cancel(); }
+    public void Cancel() { if (running == null) return; SetPhase(() => L.Cancelling); running.Cancel(); }
     public async Task StopAsync() { Cancel(); while (running != null) await Task.Delay(50); }
 
     // ---------------------------------------------------------------- playing
@@ -226,15 +248,15 @@ public sealed class MainViewModel : Observable
     public async Task PlayAsync()
     {
         if (!CanPlay) return;
-        Error = "";
+        SetError(null);
         try
         {
             using var game = setup.StartGame(Context);
             GameRunning = true;
             await game.WaitForExitAsync();
-            if (game.ExitCode != 0) Error = Strings.GameCrashed(game.ExitCode);
+            if (game.ExitCode is not 0 and var code) SetError(() => L.GameCrashed(code));
         }
-        catch (Exception e) when (e is Win32Exception or SetupFailedException or InvalidDataException) { Error = e.Message; }
+        catch (Exception e) when (e is Win32Exception or SetupFailedException or InvalidDataException) { SetError(() => L.Upstream(e.Message)); }
         finally { GameRunning = false; LoadSettings(); }   // the in-game menu edits the same .ini
     }
 
@@ -259,7 +281,7 @@ public sealed class MainViewModel : Observable
     internal void OfferUpdate(Release r)
     {
         release = r; Changed(nameof(ReleasePage));
-        UpdateText = Strings.UpdateAvailable(r.Version.ToString()); CanUpdate = true;
+        SetUpdateText(() => L.UpdateAvailable(r.Version.ToString())); CanUpdate = true;
     }
 
     /// <returns>true when the new launcher is in place and started: this one has to close</returns>
@@ -267,18 +289,18 @@ public sealed class MainViewModel : Observable
     {
         if (release == null || updating || IsBusy || GameRunning) return false;
         // the setup step reads the dump again for every release: without it a working game would be lost to the update
-        if (IsReady && !CanInstall) { UpdateText = Strings.UpdateNeedsFiles; return false; }
+        if (IsReady && !CanInstall) { SetUpdateText(() => L.UpdateNeedsFiles); return false; }
         if (AppInfo.SelfPath is not { } self) return false;
         updating = true; CanUpdate = false; Changed(nameof(CanPlay));
         try
         {
-            await Updater.InstallAsync(release, self, f => Dispatcher.UIThread.Post(() => { if (updating) UpdateText = Strings.Downloading(f); }), CancellationToken.None);
+            await Updater.InstallAsync(release, self, f => Dispatcher.UIThread.Post(() => { if (updating) SetUpdateText(() => L.Downloading(f)); }), CancellationToken.None);
             Updater.Restart(self);
             return true;
         }
         catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException or OperationCanceledException or Win32Exception)
         {
-            updating = false; CanUpdate = true; UpdateText = Strings.UpdateFailed(e.Message);
+            updating = false; CanUpdate = true; SetUpdateText(() => L.UpdateFailed(L.Upstream(e.Message)));
             return false;
         }
         finally { updating = false; Changed(nameof(CanPlay)); }

@@ -2,7 +2,8 @@
 
 One file to double-click: `OpenJamboree.exe` on Windows, `OpenJamboree-x86_64.AppImage` on Linux and Steam Deck. It asks
 for your base game .nsp, its update .nsp and your prod.keys, builds the game with the project's own setup step, starts it
-and keeps itself up to date. Interface in French and English, picked from the system language.
+and keeps itself up to date. Ten languages: the system's, or the one picked
+in the window.
 
 Downloads: the [latest release](https://github.com/Corrosive35/OpenJamboree/releases/latest). The Windows file isn't signed, so
 SmartScreen may warn the first time (More info, Run anyway).
@@ -33,12 +34,26 @@ built, and downloads the GCC that `tool/get_deps.py` pins. `linux/prepare_appima
 upstream's `launcher/prepare.py`; everything else in the setup is upstream's. It also escapes the install folder in that
 GCC's `specs` file, or linking fails when the folder's name has a space. Needs glibc 2.35 or newer (Ubuntu 22.04).
 
+## Languages
+
+One file per language in `lang/`, named by its language tag: English, French, German, Spanish, Italian, Dutch, Brazilian
+Portuguese, Japanese, Korean and Simplified Chinese. All but English and French still need a native speaker's read.
+
+To add one, copy `lang/en.json` to `lang/<tag>.json` (`pl.json`, `zh-Hant.json`), translate the right-hand side and keep the
+`{0}` and `{1}`. Nothing else lists the languages. `LanguageName` is the name in the list; `Font` is only needed for a script
+Inter doesn't draw. `dotnet test desktop/tests/Unit` then checks the file and that every screen fits the smallest window.
+
+- A text missing from a file shows in English, so a new text only has to go into `en.json` and `Strings.cs`.
+- The setup step speaks English. The `Phase...` and `Error...` texts replace the messages `Strings.UpstreamTexts`
+  recognizes; any other, and the log under Details, stays in English.
+- The game's own language is separate: Esc menu, Game language.
+
 ## Where things go
 
 | | Windows | Linux |
 | --- | --- | --- |
 | Game, dump, saves (can be changed in the launcher) | `%LOCALAPPDATA%\OpenJamboree` | `~/.local/share/OpenJamboree` |
-| The launcher's settings (paths only) | `%LOCALAPPDATA%\OpenJamboree Launcher` | `~/.config/openjamboree-launcher` |
+| The launcher's settings (paths and language) | `%LOCALAPPDATA%\OpenJamboree Launcher` | `~/.config/openjamboree-launcher` |
 
 Options: `--play` starts the game right away when it is built (for a Steam shortcut), `--setup --input game=... --input
 update=... --input keys=...` does the setup without a window, `--install-dir` picks the folder.
