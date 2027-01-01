@@ -77,7 +77,7 @@ Full notes, every bug with its cause and fix, and the plan: [`docs/JAMBOREE_PORT
 [OpenJamboree.exe](https://github.com/Corrosive35/OpenJamboree/releases/latest/download/OpenJamboree.exe) for Windows,
 [OpenJamboree-x86_64.AppImage](https://github.com/Corrosive35/OpenJamboree/releases/latest/download/OpenJamboree-x86_64.AppImage)
 for Linux and Steam Deck. Pick your base game, its update and your prod.keys; it builds the game, starts it and follows
-each new release. On Linux it needs no packages installed.
+each new release, without asking for those files again. On Linux it needs no packages installed.
 
 The easy way: the **[Recomp Launcher](https://recomplauncher.com)** (it installs a release, and Easy Setup asks for
 the files below). The release zip has no `.exe` to double-click: the game exe is built on your PC. Without the

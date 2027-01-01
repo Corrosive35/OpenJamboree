@@ -16,12 +16,13 @@
   "Browse": "参照",
   "NotPicked": "ファイルが選ばれていません",
   "FileGone": "ファイルが見つかりません。選び直してください",
+  "FileNotNeeded": "省略可（ゲームデータはインストール済みです）",
   "InstallFolder": "インストール先フォルダー",
   "Change": "変更",
   "FreeSpace": "空き容量 {0} GB",
   "LowSpace": "空き容量 {0} GB（{1} GB 以上必要です）",
   "Install": "ゲームをインストール",
-  "InstallHint": "初回は 20～40 分かかります。更新時にも必要なので、ファイルは残しておいてください。",
+  "InstallHint": "初回は 20～40 分かかります。更新時には、これらのファイルは必要ありません。",
 
   "WorkingTitle": "インストール中",
   "UpdatingTitle": "ゲームを更新中",
@@ -89,6 +90,7 @@
   "ErrorDiskFull": "ディスクがいっぱいです。空き容量を増やすか、インストール先を変更してください。",
   "ErrorDamaged": ".nsp が壊れているか、不完全なようです。ゲーム本体と更新データをもう一度吸い出してください。",
   "ErrorPermission": ".nsp ファイルまたはインストール先にアクセスできません。Program Files と OneDrive は避けてください。",
+  "ErrorNeedsFiles": "インストール済みのゲームデータを再利用できません。.nsp ファイルと prod.keys を選び直してください。",
   "ErrorBusy": "別のランチャーがこのフォルダーで作業中です。",
   "ErrorDownload": "ダウンロードしたファイルが壊れています。もう一度お試しください。"
 }

@@ -15,12 +15,13 @@
   "Browse": "Parcourir",
   "NotPicked": "Aucun fichier choisi",
   "FileGone": "Fichier introuvable, choisissez-le à nouveau",
+  "FileNotNeeded": "Facultatif, les données du jeu sont déjà installées",
   "InstallFolder": "Dossier d'installation",
   "Change": "Changer",
   "FreeSpace": "{0} Go libres",
   "LowSpace": "{0} Go libres, prévoyez au moins {1} Go",
   "Install": "Installer le jeu",
-  "InstallHint": "20 à 40 minutes la première fois. Gardez vos fichiers : les mises à jour en ont besoin.",
+  "InstallHint": "20 à 40 minutes la première fois. Les mises à jour n'auront plus besoin de vos fichiers.",
 
   "WorkingTitle": "Installation en cours",
   "UpdatingTitle": "Mise à jour du jeu",
@@ -88,6 +89,7 @@
   "ErrorDiskFull": "Le disque est plein. Libérez de la place ou changez de dossier d'installation.",
   "ErrorDamaged": "Le .nsp semble abîmé ou incomplet. Extrayez à nouveau le jeu et sa mise à jour.",
   "ErrorPermission": "Accès refusé aux .nsp ou au dossier d'installation. Évitez Program Files et OneDrive.",
+  "ErrorNeedsFiles": "Les données du jeu installées ne peuvent pas être réutilisées. Choisissez à nouveau vos .nsp et prod.keys.",
   "ErrorBusy": "Un autre launcher travaille déjà dans ce dossier.",
   "ErrorDownload": "Le téléchargement est abîmé. Réessayez."
 }

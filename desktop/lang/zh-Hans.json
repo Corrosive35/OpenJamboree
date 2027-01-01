@@ -16,12 +16,13 @@
   "Browse": "浏览",
   "NotPicked": "未选择文件",
   "FileGone": "找不到文件，请重新选择",
+  "FileNotNeeded": "可选（游戏数据已安装）",
   "InstallFolder": "安装文件夹",
   "Change": "更改",
   "FreeSpace": "可用空间 {0} GB",
   "LowSpace": "可用空间 {0} GB，至少需要 {1} GB",
   "Install": "安装游戏",
-  "InstallHint": "首次安装需要 20 到 40 分钟。请保留这些文件，更新时还会用到。",
+  "InstallHint": "首次安装需要 20 到 40 分钟。之后更新不再需要这些文件。",
 
   "WorkingTitle": "正在安装",
   "UpdatingTitle": "正在更新游戏",
@@ -89,6 +90,7 @@
   "ErrorDiskFull": "磁盘已满。请释放空间或更改安装文件夹。",
   "ErrorDamaged": ".nsp 似乎已损坏或不完整。请重新导出游戏及其更新。",
   "ErrorPermission": "无法访问 .nsp 文件或安装文件夹。请避免使用 Program Files 和 OneDrive。",
+  "ErrorNeedsFiles": "无法重复使用已安装的游戏数据。请重新选择 .nsp 文件和 prod.keys。",
   "ErrorBusy": "另一个启动器正在使用此文件夹。",
   "ErrorDownload": "下载的文件已损坏。请重试。"
 }

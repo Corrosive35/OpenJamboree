@@ -47,7 +47,6 @@ tar -C "$APP/usr" -xzf "$DOWNLOADS/python.tar.gz" --exclude='python/include' --e
   --exclude='python/lib/tcl*' --exclude='python/lib/tk*' --exclude='python/lib/itcl*' --exclude='python/lib/thread*' --exclude='python/lib/libt*' \
   --exclude='python/lib/python3.14/test' --exclude='python/lib/python3.14/idlelib' --exclude='python/lib/python3.14/tkinter' \
   --exclude='python/lib/python3.14/turtledemo' --exclude='python/lib/python3.14/ensurepip' --exclude='python/lib/python3.14/site-packages/pip*'
-install -m755 "$HERE/linux/prepare_appimage.py" "$SHARE/"
 install -m755 "$HERE/linux/AppRun" "$APP/AppRun"
 install -m644 "$HERE/linux/openjamboree.desktop" "$APP/"
 install -m644 "$HERE/../docs/art/icon-256.png" "$APP/openjamboree.png"

@@ -15,12 +15,13 @@
   "Browse": "Examinar",
   "NotPicked": "Ningún archivo elegido",
   "FileGone": "No se encuentra el archivo, elígelo de nuevo",
+  "FileNotNeeded": "Opcional, los datos del juego ya están instalados",
   "InstallFolder": "Carpeta de instalación",
   "Change": "Cambiar",
   "FreeSpace": "{0} GB libres",
   "LowSpace": "{0} GB libres, se necesitan al menos {1} GB",
   "Install": "Instalar el juego",
-  "InstallHint": "De 20 a 40 minutos la primera vez. Conserva tus archivos: las actualizaciones los necesitan.",
+  "InstallHint": "De 20 a 40 minutos la primera vez. Las actualizaciones no volverán a necesitar tus archivos.",
 
   "WorkingTitle": "Instalando",
   "UpdatingTitle": "Actualizando el juego",
@@ -88,6 +89,7 @@
   "ErrorDiskFull": "El disco está lleno. Libera espacio o cambia la carpeta de instalación.",
   "ErrorDamaged": "El .nsp parece dañado o incompleto. Extrae de nuevo el juego y su actualización.",
   "ErrorPermission": "Sin permiso para leer los .nsp o escribir en la carpeta de instalación. Evita Archivos de programa y OneDrive.",
+  "ErrorNeedsFiles": "Los datos del juego instalados no se pueden reutilizar. Elige de nuevo tus archivos .nsp y prod.keys.",
   "ErrorBusy": "Otro launcher ya está trabajando en esta carpeta.",
   "ErrorDownload": "La descarga está dañada. Inténtalo de nuevo."
 }

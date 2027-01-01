@@ -96,6 +96,28 @@ public sealed class WindowTests : IDisposable
         return true;
     }, default);
 
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public async Task Without_the_files_the_installed_game_data_is_enough(string language) => await Session.Dispatch(() =>
+    {
+        BuiltGame();
+        t.Write("install/.openjamboree-launcher/package.txt", "0");   // an older one: the setup screen
+        t.Write("install/data/dump/exefs/main"); t.Write("install/data/dump/romfs/x");
+        var (vm, w) = Open(language);
+        vm.Pick([t["deleted.nsp"]], vm.Inputs[0]);
+        w.Width = w.MinWidth; w.Height = w.MinHeight;
+        Shot(w, $"setup-data-{language}");
+        Assert.True(Find(w, vm.L.Install).IsEnabled);
+        Assert.All(vm.Inputs, i => { Assert.Equal(vm.L.FileNotNeeded, i.Display); Assert.False(i.IsGone); });
+        Fits(w, $"setup with data, {language}");
+        Directory.Delete(t["install/data"], true);
+        vm.EditFiles(); Dispatcher.UIThread.RunJobs();
+        Assert.False(Find(w, vm.L.Install).IsEnabled);
+        Assert.Equal(vm.L.FileGone, vm.Inputs[0].Display); Assert.Equal(vm.L.NotPicked, vm.Inputs[1].Display);
+        w.Close();
+        return true;
+    }, default);
+
     [Fact]
     public async Task A_long_translated_error_and_its_log_fit() => await Session.Dispatch(() =>
     {

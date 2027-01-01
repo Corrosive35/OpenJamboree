@@ -16,12 +16,13 @@
   "Browse": "찾아보기",
   "NotPicked": "선택한 파일 없음",
   "FileGone": "파일을 찾을 수 없습니다. 다시 선택하세요",
+  "FileNotNeeded": "선택 사항(게임 데이터가 이미 설치되어 있음)",
   "InstallFolder": "설치 폴더",
   "Change": "변경",
   "FreeSpace": "{0}GB 사용 가능",
   "LowSpace": "{0}GB 사용 가능, 최소 {1}GB가 필요합니다",
   "Install": "게임 설치",
-  "InstallHint": "처음에는 20~40분이 걸립니다. 업데이트할 때 필요하니 파일을 보관하세요.",
+  "InstallHint": "처음에는 20~40분이 걸립니다. 업데이트할 때는 이 파일이 다시 필요하지 않습니다.",
 
   "WorkingTitle": "설치 중",
   "UpdatingTitle": "게임 업데이트 중",
@@ -89,6 +90,7 @@
   "ErrorDiskFull": "디스크가 가득 찼습니다. 공간을 확보하거나 설치 폴더를 변경하세요.",
   "ErrorDamaged": ".nsp가 손상되었거나 불완전한 것 같습니다. 게임과 업데이트를 다시 추출하세요.",
   "ErrorPermission": ".nsp 파일이나 설치 폴더에 접근할 수 없습니다. Program Files와 OneDrive는 피하세요.",
+  "ErrorNeedsFiles": "설치된 게임 데이터를 다시 사용할 수 없습니다. .nsp 파일과 prod.keys를 다시 선택하세요.",
   "ErrorBusy": "다른 런처가 이미 이 폴더에서 작업 중입니다.",
   "ErrorDownload": "다운로드한 파일이 손상되었습니다. 다시 시도하세요."
 }

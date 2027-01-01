@@ -121,9 +121,10 @@ named in `games/setup.log`; keep it until the recovered installation has been ch
 ### Desktop launcher
 
 `desktop/` is a .NET 10 / Avalonia program that wraps a release package; `desktop/README.md` says how to build and test it.
-It depends on `recomplauncher.json`, on `prepare.py`'s `progress <0..1> <text>` lines and exit code, and on Linux on the
-names `prepare.run`, `prepare.setup_compiler`, `prepare.main`, `setup.py --deps-only` and `switchrecomp.py --build-runtime`. After changing any of those, run
-`desktop/tests/e2e.py`.
+It depends on `recomplauncher.json` and on `prepare.py`'s `progress <0..1> <text>` lines and exit code. An update without the
+player's files also uses `dump_state.problem`, `games/openjamboree_build.json` and `prepare.nsp_extract`, `check_inputs`,
+`stamp`, `run_logged`, `sha256` and `KNOWN_MAIN`; Linux uses `prepare.run`, `prepare.setup_compiler`, `prepare.main`,
+`setup.py --deps-only` and `switchrecomp.py --build-runtime`. After changing any of those, run `desktop/tests/e2e.py`.
 
 ### Building the native runtime
 

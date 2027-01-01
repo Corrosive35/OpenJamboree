@@ -2,7 +2,8 @@
 //   OpenJamboree                    the window
 //   OpenJamboree --play             the window, starting the game right away when it is built (for a Steam shortcut)
 //   OpenJamboree --setup [--install-dir DIR] --input game=... --input update=... --input keys=...
-//                                   the same setup without a window; exit 0 = the game is ready
+//                                   the same setup without a window; exit 0 = the game is ready. An update of an
+//                                   installed game can leave the inputs out
 //   OpenJamboree --self-test        checks the package inside this launcher (CI)
 using Avalonia;
 using OpenJamboree.Desktop.Core;
@@ -75,7 +76,7 @@ static class Program
         {
             var setup = o.CreateSetup(); var settings = o.LoadSettings();
             var ctx = new PathContext(settings.InstallDir, settings.Inputs);
-            if (setup.MissingInputs(ctx).FirstOrDefault() is { } missing)
+            if (!setup.CanRun(ctx) && setup.MissingInputs(ctx).First() is var missing)
             {
                 Console.Error.WriteLine($"missing: --input {missing.Id}=<{missing.Label}>"); return 2;
             }

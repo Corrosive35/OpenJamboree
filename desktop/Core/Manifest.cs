@@ -78,7 +78,8 @@ public sealed partial class Manifest
     public string ExpandPath(string text, PathContext ctx) =>
         Path.GetFullPath((Expand(text, ctx) ?? throw new InvalidDataException(text)).Replace('/', Path.DirectorySeparatorChar), ctx.Install);
 
-    public IEnumerable<string> ExpandArgs(PathContext ctx) => PrepareArgs.Select(a => Expand(a, ctx)).OfType<string>();
+    public IEnumerable<string> ExpandArgs(PathContext ctx, bool withInputs = true) =>
+        PrepareArgs.Where(a => withInputs || !a.Contains("{input:", StringComparison.Ordinal)).Select(a => Expand(a, ctx)).OfType<string>();
     public bool IsDone(PathContext ctx) => Done.All(d => File.Exists(ExpandPath(d, ctx))) && File.Exists(StartPath(ctx));
     public string StartPath(PathContext ctx) => Pick(StartPrograms, ctx);
     public string PreparePath(PathContext ctx) => Pick(PreparePrograms, ctx);

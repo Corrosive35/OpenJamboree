@@ -37,6 +37,7 @@
     <AvaloniaResource Include="../docs/art/icon-256.png" Link="assets/icon-256.png" />
     <AssemblyMetadata Include="UpstreamVersion" Value="$(UpstreamVersion)" />
     <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
+    <EmbeddedResource Include="prepare_launcher.py" LogicalName="prepare_launcher.py" />
     <EmbeddedResource Include="lang/*.json" LogicalName="lang/%(Filename).json" />
     <EmbeddedResource Include="$(PayloadZip)" LogicalName="payload.zip" Condition="'$(PayloadZip)' != ''" />
   </ItemGroup>

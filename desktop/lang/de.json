@@ -15,12 +15,13 @@
   "Browse": "Auswählen",
   "NotPicked": "Keine Datei ausgewählt",
   "FileGone": "Datei nicht gefunden, bitte neu auswählen",
+  "FileNotNeeded": "Optional, die Spieldaten sind schon installiert",
   "InstallFolder": "Installationsordner",
   "Change": "Ändern",
   "FreeSpace": "{0} GB frei",
   "LowSpace": "{0} GB frei, mindestens {1} GB einplanen",
   "Install": "Spiel installieren",
-  "InstallHint": "20 bis 40 Minuten beim ersten Mal. Behalte deine Dateien: Updates brauchen sie.",
+  "InstallHint": "20 bis 40 Minuten beim ersten Mal. Für Updates werden deine Dateien nicht mehr gebraucht.",
 
   "WorkingTitle": "Installation läuft",
   "UpdatingTitle": "Spiel wird aktualisiert",
@@ -88,6 +89,7 @@
   "ErrorDiskFull": "Der Datenträger ist voll. Gib Speicherplatz frei oder wähle einen anderen Installationsordner.",
   "ErrorDamaged": "Die .nsp scheint beschädigt oder unvollständig zu sein. Lies das Spiel und sein Update neu aus.",
   "ErrorPermission": "Kein Zugriff auf die .nsp-Dateien oder den Installationsordner. Meide den Programme-Ordner und OneDrive.",
+  "ErrorNeedsFiles": "Die installierten Spieldaten können nicht wiederverwendet werden. Wähle deine .nsp-Dateien und prod.keys erneut aus.",
   "ErrorBusy": "Ein anderer Launcher arbeitet bereits in diesem Ordner.",
   "ErrorDownload": "Der Download ist beschädigt. Versuche es erneut."
 }

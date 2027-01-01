@@ -23,15 +23,16 @@ public abstract class Observable : INotifyPropertyChanged
     }
 }
 
-public sealed class InputRow(InputSpec spec) : Observable
+/// <param name="optional">true while the installed game data makes the file unnecessary</param>
+public sealed class InputRow(InputSpec spec, Func<bool> optional) : Observable
 {
     public InputSpec Spec => spec;
     public string Name => L.InputName(spec.Id, spec.Label);
     string path = "";
     public string Path { get => path; set { if (Set(ref path, value)) Refresh(); } }
     public bool IsOk => path.Length > 0 && File.Exists(path);
-    public bool IsGone => path.Length > 0 && !IsOk;
-    public string Display => path.Length == 0 ? L.NotPicked : IsOk ? System.IO.Path.GetFileName(path) : L.FileGone;
+    public bool IsGone => path.Length > 0 && !IsOk && !optional();
+    public string Display => IsOk ? System.IO.Path.GetFileName(path) : optional() ? L.FileNotNeeded : path.Length == 0 ? L.NotPicked : L.FileGone;
     public void Refresh() => Changed("");
 }
 
@@ -70,7 +71,7 @@ public sealed class MainViewModel : Observable
     {
         this.setup = setup; this.settings = settings;
         Strings.Current = Strings.Match(settings.Language.Length > 0 ? settings.Language : Strings.SystemLanguage());
-        Inputs = setup.Manifest.Inputs.Select(i => new InputRow(i) { Path = settings.Inputs.GetValueOrDefault(i.Id, "") }).ToList();
+        Inputs = setup.Manifest.Inputs.Select(i => new InputRow(i, () => setup.HasGameData(Context)) { Path = settings.Inputs.GetValueOrDefault(i.Id, "") }).ToList();
         timer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Changed(nameof(ElapsedText)));
         timer.Stop();
         screen = setup.IsReady(Context) ? Screen.Ready : Screen.Setup;
@@ -105,7 +106,7 @@ public sealed class MainViewModel : Observable
     public bool GameRunning { get => gameRunning; private set { if (Set(ref gameRunning, value)) { Changed(nameof(CanPlay)); Changed(nameof(PlayText)); } } }
     public bool CanPlay => !GameRunning && !updating;
     public string PlayText => GameRunning ? L.Playing : L.Play;
-    public bool CanInstall => !setup.MissingInputs(Context).Any();
+    public bool CanInstall => setup.CanRun(Context);
     public string UpdateText => updateText?.Invoke() ?? "";
     public bool HasUpdateText => updateText != null;
     public bool CanUpdate { get => canUpdate; private set => Set(ref canUpdate, value); }
@@ -178,7 +179,8 @@ public sealed class MainViewModel : Observable
     {
         settings.InstallDir = Package.ChooseInstallDir(picked);
         settings.Save();
-        foreach (var n in new[] { nameof(InstallDir), nameof(SpaceText), nameof(IsSpaceLow) }) Changed(n);
+        foreach (var n in new[] { nameof(InstallDir), nameof(SpaceText), nameof(IsSpaceLow), nameof(CanInstall) }) Changed(n);
+        foreach (var i in Inputs) i.Refresh();
         if (setup.IsReady(Context)) { LoadSettings(); Screen = Screen.Ready; }
     }
 
@@ -288,7 +290,7 @@ public sealed class MainViewModel : Observable
     public async Task<bool> UpdateAsync()
     {
         if (release == null || updating || IsBusy || GameRunning) return false;
-        // the setup step reads the dump again for every release: without it a working game would be lost to the update
+        // the setup step builds the game again for every release: with neither the files nor the data it would be lost
         if (IsReady && !CanInstall) { SetUpdateText(() => L.UpdateNeedsFiles); return false; }
         if (AppInfo.SelfPath is not { } self) return false;
         updating = true; CanUpdate = false; Changed(nameof(CanPlay));

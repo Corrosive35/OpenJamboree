@@ -46,6 +46,23 @@ public class SetupProcessTests
     }
 
     [Fact]
+    public async Task Installed_game_data_stands_in_for_the_files_until_it_is_refused()
+    {
+        using var t = new TempDir();
+        var (setup, ctx) = Make(t, "mkdir games\necho x> games\\done\necho x> games\\g.exe\necho record> games\\openjamboree_build.json",
+            "mkdir -p games; echo > games/done; echo > games/g; echo record > games/openjamboree_build.json");
+        await setup.RunAsync(ctx, false, _ => { }, default);
+        Assert.Contains("record", File.ReadAllText(t["install/.openjamboree-launcher/game-data.json"]));
+        File.Delete(ctx.Inputs["game"]);
+        Assert.False(setup.CanRun(ctx));   // a finished setup, but its data is not there
+        t.Write("install/data/dump/exefs/main"); t.Write("install/data/dump/romfs/x");
+        Assert.True(setup.CanRun(ctx));
+        File.Delete(t["install/games/openjamboree_build.json"]);   // as a rebuild stopped halfway leaves it
+        Assert.True(setup.CanRun(ctx));
+        Assert.False(setup.CanRun(ctx with { Install = t["elsewhere"] }));
+    }
+
+    [Fact]
     public async Task Cancel_stops_the_compilers_it_started_too()
     {
         using var t = new TempDir(); using var cancel = new CancellationTokenSource(); var pid = new TaskCompletionSource<int>();

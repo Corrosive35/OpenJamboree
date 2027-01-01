@@ -16,12 +16,13 @@
   "Browse": "Browse",
   "NotPicked": "No file picked",
   "FileGone": "File not found, pick it again",
+  "FileNotNeeded": "Optional, the game data is already installed",
   "InstallFolder": "Install folder",
   "Change": "Change",
   "FreeSpace": "{0} GB free",
   "LowSpace": "{0} GB free, plan for at least {1} GB",
   "Install": "Install the game",
-  "InstallHint": "20 to 40 minutes the first time. Keep your files: updates need them.",
+  "InstallHint": "20 to 40 minutes the first time. Updates won't need your files again.",
 
   "WorkingTitle": "Installing",
   "UpdatingTitle": "Updating the game",
@@ -89,6 +90,7 @@
   "ErrorDiskFull": "Unpacking the game failed: the disk is full. Free some space or change the install folder.",
   "ErrorDamaged": "Unpacking the game failed: the .nsp looks damaged or incomplete. Dump the game and its update again.",
   "ErrorPermission": "Unpacking the game failed: no permission to read the .nsp files or to write the install folder. Avoid Program Files and OneDrive.",
+  "ErrorNeedsFiles": "The installed game data can't be reused. Pick your .nsp files and prod.keys again.",
   "ErrorBusy": "Another launcher is already working in this folder.",
   "ErrorDownload": "The download is damaged. Try again."
 }

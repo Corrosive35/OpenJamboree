@@ -73,6 +73,7 @@ public sealed class Strings
     public string Browse => T();
     public string NotPicked => T();
     public string FileGone => T();
+    public string FileNotNeeded => T();
     public string InstallFolder => T();
     public string Change => T();
     public string FreeSpace(double gb) => F(gb.ToString("0", CultureInfo.InvariantCulture));
@@ -132,6 +133,7 @@ public sealed class Strings
         ("ErrorDiskFull", new(@"^Unpacking the game failed: the disk is full")),
         ("ErrorDamaged", new(@"^Unpacking the game failed: the \.nsp looks damaged")),
         ("ErrorPermission", new(@"^Unpacking the game failed: no permission")),
+        ("ErrorNeedsFiles", new(@"^The installed game data can't be reused")),
         ("ErrorBusy", new(@"^Another launcher is already working")),
         ("ErrorDownload", new(@"^The download is damaged")),
 
