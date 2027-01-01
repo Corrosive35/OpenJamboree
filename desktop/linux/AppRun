@@ -1,0 +1,5 @@
+#!/bin/sh
+# the launcher reads OPENJAMBOREE_APPDIR to find the bundled Python and setup script
+OPENJAMBOREE_APPDIR="${APPDIR:-$(dirname "$(readlink -f "$0")")}"
+export OPENJAMBOREE_APPDIR
+exec "$OPENJAMBOREE_APPDIR/usr/bin/OpenJamboree" "$@"

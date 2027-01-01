@@ -1,0 +1,48 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="OpenJamboree.Desktop.App" RequestedThemeVariant="Light">
+  <Application.Resources>
+    <Color x:Key="SystemAccentColor">#C8203A</Color>
+    <SolidColorBrush x:Key="Night" Color="#2B1747"/>
+    <SolidColorBrush x:Key="Ink" Color="#221437"/>
+    <SolidColorBrush x:Key="Soft" Color="#665A78"/>
+    <SolidColorBrush x:Key="Line" Color="#E4DEEC"/>
+    <SolidColorBrush x:Key="Tint" Color="#F5F1FA"/>
+    <SolidColorBrush x:Key="Red" Color="#C8203A"/>
+    <SolidColorBrush x:Key="RedDark" Color="#A3152C"/>
+    <SolidColorBrush x:Key="Mint" Color="#137A5B"/>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme/>
+    <Style Selector="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+    <Style Selector="TextBlock.title"><Setter Property="FontSize" Value="30"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Foreground" Value="{StaticResource Ink}"/></Style>
+    <Style Selector="TextBlock.text"><Setter Property="FontSize" Value="15"/><Setter Property="LineHeight" Value="22"/><Setter Property="Foreground" Value="{StaticResource Soft}"/></Style>
+    <Style Selector="TextBlock.small"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{StaticResource Soft}"/></Style>
+    <Style Selector="TextBlock.name"><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{StaticResource Ink}"/></Style>
+    <Style Selector="TextBlock.ok"><Setter Property="Foreground" Value="{StaticResource Mint}"/></Style>
+    <Style Selector="TextBlock.bad"><Setter Property="Foreground" Value="{StaticResource Red}"/></Style>
+
+    <Style Selector="Button">
+      <Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="18,8"/><Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="FontSize" Value="15"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Background" Value="{StaticResource Tint}"/><Setter Property="Foreground" Value="{StaticResource Ink}"/>
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{StaticResource Red}"/><Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="17"/><Setter Property="MinHeight" Value="52"/><Setter Property="Padding" Value="32,10"/>
+      <Style Selector="^:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{StaticResource RedDark}"/><Setter Property="Foreground" Value="White"/></Style>
+      <Style Selector="^:pressed /template/ ContentPresenter"><Setter Property="Background" Value="{StaticResource RedDark}"/><Setter Property="Foreground" Value="White"/></Style>
+      <Style Selector="^:disabled /template/ ContentPresenter"><Setter Property="Background" Value="{StaticResource Line}"/><Setter Property="Foreground" Value="{StaticResource Soft}"/></Style>
+    </Style>
+    <Style Selector="Button.play"><Setter Property="FontSize" Value="26"/><Setter Property="MinHeight" Value="84"/><Setter Property="MinWidth" Value="280"/><Setter Property="CornerRadius" Value="16"/></Style>
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="0"/><Setter Property="MinHeight" Value="28"/><Setter Property="FontSize" Value="14"/>
+      <Style Selector="^:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="Transparent"/><Setter Property="TextElement.Foreground" Value="White"/></Style>
+    </Style>
+    <Style Selector="ToggleButton">
+      <Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="18,8"/><Setter Property="CornerRadius" Value="10"/><Setter Property="FontSize" Value="15"/>
+      <Setter Property="Background" Value="{StaticResource Tint}"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="ProgressBar"><Setter Property="Height" Value="12"/><Setter Property="CornerRadius" Value="6"/><Setter Property="Foreground" Value="{StaticResource Red}"/><Setter Property="Background" Value="{StaticResource Line}"/></Style>
+  </Application.Styles>
+</Application>

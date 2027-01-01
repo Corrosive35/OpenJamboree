@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OpenJamboree
+Comment=Build and play Super Mario Party Jamboree from your own dump
+Comment[fr]=Installe et lance Super Mario Party Jamboree depuis votre propre copie
+Exec=OpenJamboree
+Icon=openjamboree
+Categories=Game;
+Terminal=false

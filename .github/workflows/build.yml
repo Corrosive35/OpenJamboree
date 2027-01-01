@@ -260,7 +260,8 @@ jobs:
             bin/runtime_macos_sdl
 
   release:
-    if: needs.version.outputs.release == '1'
+    # a fork publishes its own launcher builds (launcher.yml); these packages come from the main project only
+    if: needs.version.outputs.release == '1' && github.repository == 'Fulixts/OpenJamboree'
     needs: [version, windows, linux, macos]
     runs-on: ubuntu-24.04
     permissions:

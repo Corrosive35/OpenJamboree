@@ -118,6 +118,13 @@ During a data-only repair, setup stages a fresh extraction on the same volume be
 data. Allow room for the new copy (about 5 GB). If older extracted files were displaced, their backup is
 named in `games/setup.log`; keep it until the recovered installation has been checked (bug 66).
 
+### Desktop launcher
+
+`desktop/` is a .NET 10 / Avalonia program that wraps a release package; `desktop/README.md` says how to build and test it.
+It depends on `recomplauncher.json`, on `prepare.py`'s `progress <0..1> <text>` lines and exit code, and on Linux on the
+names `prepare.run`, `prepare.setup_compiler`, `prepare.main`, `setup.py --deps-only` and `switchrecomp.py --build-runtime`. After changing any of those, run
+`desktop/tests/e2e.py`.
+
 ### Building the native runtime
 
 Easy Setup calls `python switchrecomp.py --build-runtime --cc <compiler>` before compiling the game module;
