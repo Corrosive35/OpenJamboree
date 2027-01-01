@@ -3,6 +3,7 @@
 // the command line (--setup) share it.
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -22,6 +23,19 @@ public sealed partial class GameSetup(Package package, string version)
     public IEnumerable<InputSpec> MissingInputs(PathContext ctx) => Manifest.Inputs.Where(i =>
         ctx.Inputs.GetValueOrDefault(i.Id, "") is var p && (p.Length == 0 ? !i.Optional : !File.Exists(p)));
 
+    // The first setup leaves the whole game unpacked in data/dump, because the built game reads it there, so an update can do
+    // without the player's files. What prepare.py recorded about it is kept aside: prepare.py deletes its own during a rebuild.
+    const string NeedsFiles = "The installed game data can't be reused";   // prepare_launcher.py
+    string? refusedIn;   // the folder whose data prepare_launcher.py turned down
+    static string BuildRecord(PathContext ctx) => Path.Combine(ctx.Install, "games", "openjamboree_build.json");
+    static string DataRecord(PathContext ctx) => Path.Combine(ctx.Install, Package.StateDir, "game-data.json");
+
+    /// <summary>a setup was finished in this folder and its game data is there; prepare_launcher.py checks it in full</summary>
+    public bool HasGameData(PathContext ctx) => refusedIn != ctx.Install && (File.Exists(DataRecord(ctx)) || File.Exists(BuildRecord(ctx)))
+        && File.Exists(Path.Combine(ctx.Data, "dump", "exefs", "main")) && Directory.Exists(Path.Combine(ctx.Data, "dump", "romfs"));
+
+    public bool CanRun(PathContext ctx) => !MissingInputs(ctx).Any() || HasGameData(ctx);
+
     /// <summary>prepare.py decides what there is to do: it ends in seconds when the same files are already built</summary>
     /// <param name="repair">copy the package again even when this version is installed</param>
     public async Task RunAsync(PathContext ctx, bool repair, Action<SetupEvent> report, CancellationToken cancel)
@@ -30,8 +44,13 @@ public sealed partial class GameSetup(Package package, string version)
         if (repair || Package.InstalledVersion(ctx.Install) != version)
             await Task.Run(() => package.Install(ctx.Install, version, f => report(new SetupEvent(f * 0.01, "Installing OpenJamboree")), cancel), cancel);
         using var awake = new KeepAwake();
-        await PrepareAsync(ctx, report, cancel);
+        var fromData = MissingInputs(ctx).Any();
+        if (!fromData) File.Delete(DataRecord(ctx));   // the files may be unpacked over the data: stopped halfway, it isn't complete
+        try { await PrepareAsync(ctx, fromData, report, cancel); }
+        catch (SetupFailedException e) when (e.Message.StartsWith(NeedsFiles, StringComparison.Ordinal)) { refusedIn = ctx.Install; throw; }
         if (!Manifest.IsDone(ctx)) throw new SetupFailedException("The setup step ended without building the game.");
+        if (File.Exists(BuildRecord(ctx))) File.Copy(BuildRecord(ctx), DataRecord(ctx), true);
+        refusedIn = null;
     }
 
     static FileStream AcquireLock(string dir)
@@ -41,9 +60,9 @@ public sealed partial class GameSetup(Package package, string version)
         { throw new SetupFailedException("Another launcher is already working in this folder."); }
     }
 
-    async Task PrepareAsync(PathContext ctx, Action<SetupEvent> report, CancellationToken cancel)
+    async Task PrepareAsync(PathContext ctx, bool fromData, Action<SetupEvent> report, CancellationToken cancel)
     {
-        using var p = new Process { StartInfo = PrepareCommand(ctx) };
+        using var p = new Process { StartInfo = PrepareCommand(ctx, fromData) };
         var tail = new List<string>(); var reportPart = false;
         void OnLine(string? line)
         {
@@ -77,9 +96,9 @@ public sealed partial class GameSetup(Package package, string version)
         if (p.ExitCode != 0) lock (tail) throw new SetupFailedException(tail.Count > 0 ? tail[^1] : $"The setup step failed (exit {p.ExitCode}).");
     }
 
-    ProcessStartInfo PrepareCommand(PathContext ctx)
+    ProcessStartInfo PrepareCommand(PathContext ctx, bool fromData)
     {
-        var args = Manifest.ExpandArgs(ctx).ToList();
+        var args = Manifest.ExpandArgs(ctx, withInputs: !fromData).ToList();
         var info = new ProcessStartInfo
         {
             WorkingDirectory = ctx.Install, UseShellExecute = false, CreateNoWindow = true,
@@ -87,18 +106,28 @@ public sealed partial class GameSetup(Package package, string version)
             StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
         };
         var appDir = Environment.GetEnvironmentVariable("OPENJAMBOREE_APPDIR");
-        if (!OperatingSystem.IsWindows() && appDir is { Length: > 0 })
+        var appImage = !OperatingSystem.IsWindows() && appDir is { Length: > 0 };
+        info.FileName = appImage ? Path.Combine(appDir!, "usr", "python", "bin", "python3")   // the AppImage brings its own
+            : fromData && !OperatingSystem.IsWindows() ? "python3" : Manifest.PreparePath(ctx);
+        if (appImage || fromData)
         {
-            // the AppImage brings Python and a built runtime, and its script gets the compiler (linux/prepare_appimage.py)
-            info.FileName = Path.Combine(appDir, "usr", "python", "bin", "python3");
-            args.InsertRange(0, ["-u", Path.Combine(appDir, "usr", "share", "openjamboree", "prepare_appimage.py"), ctx.Install]);
-            args.RemoveRange(3, 2);   // the manifest's "-u {install}/launcher/prepare.py", as launcher/prepare.sh drops it
+            // prepare_launcher.py in the place of the manifest's "-u {install}/launcher/prepare.py"
+            args.RemoveRange(0, args.FindIndex(a => a.EndsWith("prepare.py", StringComparison.Ordinal)) + 1);
+            args.InsertRange(0, fromData ? ["-u", WriteScript(ctx), ctx.Install, "--installed-data"] : ["-u", WriteScript(ctx), ctx.Install]);
         }
-        else info.FileName = Manifest.PreparePath(ctx);
         foreach (var a in args) info.ArgumentList.Add(a);
         foreach (var v in new[] { "PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP" }) info.Environment.Remove(v);   // the player's own Python setup
         info.Environment["PYTHONIOENCODING"] = "utf-8";
         return info;
+    }
+
+    static string WriteScript(PathContext ctx)
+    {
+        var path = Path.Combine(ctx.Install, Package.StateDir, "prepare_launcher.py");
+        using var source = Assembly.GetExecutingAssembly().GetManifestResourceStream("prepare_launcher.py")!;
+        using var target = File.Create(path);
+        source.CopyTo(target);
+        return path;
     }
 
     public Process StartGame(PathContext ctx)

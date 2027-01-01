@@ -14,7 +14,7 @@ Last updated 2026-12-12. Keep this table current with every change (see `AGENTS.
 | Graphics cards | tested on NVIDIA. AMD: upstream 1.0.5's crash fixes taken (bug 42), but recent AMD cards still crash inside the driver about 3 s in (bug 54: large draw batches now retain their source buffers until readback just like small ones; the crash signature still occurs on v0.4.15 and needs AMD validation; logs can name known queued OpenGL operations from the running build, not the cause). First AMD player report (RX 6600, 2026-12-07): runs, with low FPS and some textures wrong; no log yet. AMD on Windows now uses driver exclusive mode like Intel (bug 61: an RX 6800 XT hung at the title). Laptops with two GPUs ask the driver for the dedicated one (bug 59) |
 | Widescreen | 16:10, 21:9, 32:9 or the window's shape from the Esc menu (Graphics), applied live, HUD kept at its shape (bug 47), on Windows and Linux. OpenGL only: with renderer=vulkan or eden the picture stays 16:9 (bug 50). Not yet played by the owner |
 | Setup from the Recomp Launcher | an unpacking failure now says why (keys, disk full, damaged .nsp, permission) instead of `exit 3762504530` (bug 48). The Windows zip has no exe of its own: `README.txt` opens with how to start it, and packaging fails without the files the launcher runs (bug 53). The setup step writes `games/setup.log`, so a failed setup's report carries a log (bug 55). While checking inputs, setup.log identifies which package the reader is checking (bug 71). |
-| Desktop launcher (`desktop/`) | `OpenJamboree.exe` and an AppImage, built by CI for each release of the main project. Tested on Windows through a whole setup and an update with a made-up game; not yet with a real dump, and not on a Steam Deck. `desktop/README.md` |
+| Desktop launcher (`desktop/`) | `OpenJamboree.exe` and an AppImage, built by CI for each release of the main project. Tested on Windows through a whole setup and updates, with and without the original files, on a made-up game; not yet with a real dump, and not on a Steam Deck. `desktop/README.md` |
 | Problem reports | a fatal error or crash asks to open a prefilled GitHub issue (log excerpt scrubbed of user name, home folder and nickname), a failed setup prints the link. Graphics-driver crashes preserve a bounded diagnostic summary, not raw queue data. Posting needs the player's own Submit (bug 62). Checked on Windows in background runs and via the print-only CLI on Linux; browser Submit not tested. Normal empty nonblocking UDP receives no longer crowd the log (bug 70). |
 | On-screen text | some sentences drawn with letters missing now and then (bug 43, open) |
 | White screen freeze after the loading screen | **fixed** (bug 1) |
@@ -1420,7 +1420,10 @@ This is not a Mac gameplay or frame-rate measurement.
 - Desktop launcher, 2027-01-01 (`desktop/`): one file to double-click on Windows and Linux. It carries the release package,
   drives `launcher/prepare.py` from `recomplauncher.json`, starts the game and replaces itself when a newer
   `launcher-v*` release is out. The AppImage brings Python, SDL2 and the built runtime and gets the pinned GCC, so a
-  system without a compiler or X11 headers can set the game up.
+  system without a compiler or X11 headers can set the game up. Ten languages, one file each in `desktop/lang/`, picked
+  from the system or in the window; the unit tests check every file and draw every screen in every language.
+  The `.nsp` files and `prod.keys` are only needed for the first setup: `desktop/prepare_launcher.py --installed-data`
+  rebuilds from `data/dump` after checking it. `prepare.py` itself still requires them on every run.
 - GitHub issue link on errors, 2026-12-08 (bug 62): a crash or fatal error asks "Open a GitHub issue with this
   error?" and a failed setup prints the link; the report is prefilled from the log, scrubbed of the user name, home
   folder, nickname and key-like hex, and only the player's own Submit sends it.
@@ -1758,6 +1761,7 @@ Review images are in `_work/save-library/review-2026-11-26` (local only, not com
 
 ## 8. Next steps
 Desktop launcher: run one setup from a real dump on Windows, one on a Steam Deck, and one self-update between two releases.
+Its translations other than English and French: have a native speaker read each `desktop/lang/` file.
 For issue #37's separate country-message report, identify the setup stage, package/launcher version and
 exact short error or HTTP status before assigning a cause. No keys, game files, URLs or full log needed.
 Retest cold-scene pacing on the reporting GPUs, the 45% installation with a fresh authorized dump, and the

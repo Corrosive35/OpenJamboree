@@ -45,7 +45,7 @@ public partial class MainWindow : Window
 
     async void OnChangeFolder(object? sender, RoutedEventArgs e)
     {
-        var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Strings.InstallFolder });
+        var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Vm.L.InstallFolder });
         if (picked.Count > 0 && picked[0].TryGetLocalPath() is { } dir) Vm.ChooseFolder(dir);
     }
 

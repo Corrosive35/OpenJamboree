@@ -82,15 +82,20 @@ try:
     with open(os.path.join(install, save), 'wb') as f: f.write(b'my save')
     with open(os.path.join(install, 'games', GAME + '.ini'), 'a') as f: f.write('\n[LAN]\nnickname=Test\n')
 
-    def newer(name, data):
-        if name == 'REGRESSION.md': return None
-        if name == 'recomplauncher.json': return re.sub(rb'release-[^"]*?\.txt', b'release-9.9.9.txt', re.sub(rb'--release=[^"]*', b'--release=9.9.9', data))
-        if name == 'launcher/prepare.py': return re.sub(rb'(?m)^BUILD_VERSION = (\d+)', lambda m: b'BUILD_VERSION = %d' % (int(m[1]) + 1), data)
-        return data
-    second = payload('second.zip', newer)
-    # same launcher version, so the package is only replaced because this says it isn't installed
-    os.remove(os.path.join(install, '.openjamboree-launcher', 'package.txt'))
-    log = setup(second)
+    def newer(release, bump):
+        def edit(name, data):
+            if name == 'REGRESSION.md': return None
+            if name == 'recomplauncher.json': return re.sub(rb'release-[^"]*?\.txt', b'release-%s.txt' % release, re.sub(rb'--release=[^"]*', b'--release=' + release, data))
+            if name == 'launcher/prepare.py': return re.sub(rb'(?m)^BUILD_VERSION = (\d+)', lambda m: b'BUILD_VERSION = %d' % (int(m[1]) + bump), data)
+            return data
+        return edit
+
+    def update(zip_path):
+        # same launcher version, so the package is only replaced because this says it isn't installed
+        os.remove(os.path.join(install, '.openjamboree-launcher', 'package.txt'))
+        return setup(zip_path)
+    second = payload('second.zip', newer(b'9.9.9', 1))
+    log = update(second)
     check(os.path.isfile(os.path.join(install, 'games', 'release-9.9.9.txt')), 'the update rebuilt the game')
     check(not os.path.exists(os.path.join(install, 'REGRESSION.md')), 'a file dropped from the package is gone')
     check(read(save) == b'my save', 'the save is untouched')
@@ -98,10 +103,31 @@ try:
     log = setup(second)
     check('Already built' in log and 'compiled' not in log, 'nothing is rebuilt when nothing changed')
 
+    # the next update without the .nsp files and prod.keys: built from the game data the first setup unpacked
+    for f in inputs.values(): os.remove(f)
+    third = payload('third.zip', newer(b'10.0.0', 2))
+    log = update(third)
+    check('the game data of the last setup' in log and 'Recompiling the game code' in log, 'the update used the installed game data')
+    check(os.path.isfile(os.path.join(install, 'games', 'release-10.0.0.txt')), 'the update without the files rebuilt the game')
+    check(read(save) == b'my save' and b'nickname=Test' in read('games', GAME + '.ini'), 'the save and the settings are untouched')
+    # the same, stopped halfway: prepare.py has dropped its record of the build
+    for f in ('openjamboree_build.json', 'release-10.0.0.txt'): os.remove(os.path.join(install, 'games', f))
+    setup(third)
+    check(os.path.isfile(os.path.join(install, 'games', 'release-10.0.0.txt')), 'an interrupted update without the files can be finished')
+    # damaged data is never built from: the files are asked for, and repair it
+    part = os.path.join(install, 'data', 'dump', 'romfs', 'boot.nbinit')
+    os.remove(part)
+    log = setup(third, expect=1)
+    check("error: The installed game data can't be reused" in log and 'To report this' not in log, 'damaged game data asks for the files')
+    for f in inputs.values():
+        with open(f, 'wb') as h: h.write(b'not a real dump, picked again')
+    setup(third)
+    check(os.path.isfile(part), 'picking the files again repairs the game data')
+
     # the wrong file: refused in seconds, with prepare.py's own reason as the message
     shutil.rmtree(os.path.join(install, 'games'))
     inputs['game'], inputs['update'] = inputs['update'], inputs['game']
-    log = setup(second, expect=1)
+    log = setup(third, expect=1)
     check('error: The base game and the update are swapped' in log, 'swapped files are explained')
     print('all good')
 finally:

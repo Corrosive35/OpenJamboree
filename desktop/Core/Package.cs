@@ -7,7 +7,8 @@ namespace OpenJamboree.Desktop.Core;
 
 public sealed class Package(string? overridePath = null)
 {
-    const string StateDir = ".openjamboree-launcher";
+    /// <summary>the launcher's own files in the install folder</summary>
+    public const string StateDir = ".openjamboree-launcher";
     // made on the player's PC, never part of a package: the built game and its saves, the unpacked dump
     static readonly string[] PlayerDirs = ["games", "data"];
     // upstream code whose build products must not outlive it (runtime/mbedtls/win/libmbedtls.a is never rebuilt once there)

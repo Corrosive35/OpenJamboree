@@ -3,11 +3,13 @@ using System.Text.Json;
 
 namespace OpenJamboree.Desktop.Core;
 
-/// <summary>What the launcher remembers: where the game is installed and which files the player picked (paths only).</summary>
+/// <summary>What the launcher remembers: where the game is installed, which files the player picked (paths only) and the language.</summary>
 public sealed class Settings
 {
     public string InstallDir { get; set; } = "";
     public Dictionary<string, string> Inputs { get; set; } = [];
+    /// <summary>the language picked in the window; empty follows the system</summary>
+    public string Language { get; set; } = "";
 
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
     string file = "";
