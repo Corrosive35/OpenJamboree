@@ -14,6 +14,10 @@ INSTALL = os.path.abspath(sys.argv[1])
 RUNTIME = os.path.join(INSTALL, 'bin', 'runtime_linux_x11')
 CC = os.path.join(INSTALL, 'gcc', 'bin', 'x86_64-conda-linux-gnu-gcc')
 
+# the bundled Python looks for certificates where Debian and Arch keep them; Fedora and openSUSE have them elsewhere
+for bundle in ('/etc/ssl/certs/ca-certificates.crt', '/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/ca-bundle.pem', '/etc/ssl/cert.pem'):
+    if 'SSL_CERT_FILE' not in os.environ and os.path.isfile(bundle): os.environ['SSL_CERT_FILE'] = bundle
+
 sys.path.insert(0, os.path.join(INSTALL, 'launcher'))
 sys.argv = [os.path.join(INSTALL, 'launcher', 'prepare.py')] + sys.argv[2:]
 import prepare

@@ -265,7 +265,10 @@ public sealed class MainViewModel : Observable
     /// <returns>true when the new launcher is in place and started: this one has to close</returns>
     public async Task<bool> UpdateAsync()
     {
-        if (release == null || updating || IsBusy || GameRunning || AppInfo.SelfPath is not { } self) return false;
+        if (release == null || updating || IsBusy || GameRunning) return false;
+        // the setup step reads the dump again for every release: without it a working game would be lost to the update
+        if (IsReady && !CanInstall) { UpdateText = Strings.UpdateNeedsFiles; return false; }
+        if (AppInfo.SelfPath is not { } self) return false;
         updating = true; CanUpdate = false; Changed(nameof(CanPlay));
         try
         {

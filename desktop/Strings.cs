@@ -33,7 +33,7 @@ public static class Strings
     public static string FreeSpace(double gb) => T($"{gb:0} Go libres", $"{gb:0} GB free");
     public static string LowSpace(double gb) => T($"{gb:0} Go libres, prévoyez au moins 15 Go", $"{gb:0} GB free, plan for at least 15 GB");
     public static string Install => T("Installer le jeu", "Install the game");
-    public static string InstallHint => T("20 à 40 minutes la première fois. Une connexion internet est nécessaire pour le compilateur.", "20 to 40 minutes the first time. Needs internet to get the compiler.");
+    public static string InstallHint => T("20 à 40 minutes la première fois. Gardez vos fichiers : les mises à jour en ont besoin.", "20 to 40 minutes the first time. Keep your files: updates need them.");
 
     public static string InputName(string id, string label) => id switch
     {
@@ -75,6 +75,7 @@ public static class Strings
     };
 
     public static string UpdateAvailable(string v) => T($"La version {v} est disponible.", $"Version {v} is available.");
+    public static string UpdateNeedsFiles => T("La mise à jour a besoin de vos .nsp et prod.keys. Choisissez-les à nouveau avec « Changer les fichiers ».", "The update needs your .nsp files and prod.keys. Pick them again with \"Change the files\".");
     public static string UpdateNow => T("Mettre à jour", "Update");
     public static string WhatsNew => T("Nouveautés", "What's new");
     public static string Downloading(double f) => T($"Téléchargement de la mise à jour : {f * 100:0} %", $"Downloading the update: {f * 100:0}%");

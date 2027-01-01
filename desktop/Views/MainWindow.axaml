@@ -133,7 +133,7 @@
             </StackPanel>
             <Button x:Name="PlayButton" Classes="primary play" Content="{Binding PlayText}" IsEnabled="{Binding CanPlay}" Click="OnPlay"/>
             <TextBlock Classes="text bad" Text="{Binding Error}" IsVisible="{Binding HasError}"/>
-            <ItemsControl ItemsSource="{Binding SettingRows}">
+            <ItemsControl ItemsSource="{Binding SettingRows}" IsEnabled="{Binding CanPlay}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="app:SettingRow">
                   <StackPanel Spacing="8">

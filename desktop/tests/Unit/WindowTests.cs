@@ -71,7 +71,7 @@ public sealed class WindowTests : IDisposable
     }, default);
 
     [Fact]
-    public async Task Ready_screen_reads_and_writes_the_online_setting() => await Session.Dispatch(() =>
+    public async Task Ready_screen_reads_and_writes_the_online_setting() => await Session.Dispatch(async () =>
     {
         foreach (var f in new[] { "games/openjamboree_build.json", "games/release-0.0.0-dev.txt", "games/SuperMarioPartyJamboree", "games/SuperMarioPartyJamboree.exe", ".openjamboree-launcher/files.txt" }) t.Write("install/" + f);
         t.Write("install/.openjamboree-launcher/package.txt", "1");
@@ -83,6 +83,9 @@ public sealed class WindowTests : IDisposable
         Assert.Contains("online=0", File.ReadAllText(t["install/games/SuperMarioPartyJamboree.ini"]));
         vm.OfferUpdate(new Release(new Version(0, 4, 19, 1), "https://example.invalid", "https://example.invalid", 1, null));
         Shot(w, "ready-fr");
+        // the dump is gone: updating would leave a game that can't be rebuilt
+        Assert.False(await vm.UpdateAsync());
+        Assert.Equal(Strings.UpdateNeedsFiles, vm.UpdateText);
         w.Width = w.MinWidth; w.Height = w.MinHeight;
         Shot(w, "ready-fr-small");
         w.Close();

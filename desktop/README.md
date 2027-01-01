@@ -19,7 +19,8 @@ can't hold an update back. It also means the game code always comes from the mai
 are not in the launcher unless `UPSTREAM` in the workflow points here.
 
 Installed launchers look at those releases when they start, offer the new one, check its SHA-256, replace themselves and
-rebuild what changed. Saves, settings and the unpacked dump stay.
+rebuild what changed. Saves, settings and the unpacked dump stay. The setup step reads the .nsp files and prod.keys again
+for each release, so keep them: the launcher refuses to update a working game when they are gone.
 
 The launcher reads the package's `recomplauncher.json` (files to ask for, setup command, program to start, settings), so an
 upstream change there needs no change here. When something does break, the made-up game test fails, nothing is published
