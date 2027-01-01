@@ -1,0 +1,151 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:OpenJamboree.Desktop"
+        x:Class="OpenJamboree.Desktop.Views.MainWindow" x:DataType="app:MainViewModel"
+        Title="OpenJamboree" Icon="/assets/icon.ico" Width="1000" Height="660" MinWidth="820" MinHeight="600"
+        WindowStartupLocation="CenterScreen" Background="White" DragDrop.AllowDrop="True">
+  <Grid ColumnDefinitions="290,*">
+
+    <Panel Background="{StaticResource Night}">
+      <Canvas IsHitTestVisible="False" ClipToBounds="True">
+        <Canvas.Styles><Style Selector="Rectangle"><Setter Property="Width" Value="9"/><Setter Property="Height" Value="18"/></Style></Canvas.Styles>
+        <Rectangle Canvas.Left="28" Canvas.Top="40" Fill="#FFD166"><Rectangle.RenderTransform><RotateTransform Angle="28"/></Rectangle.RenderTransform></Rectangle>
+        <Rectangle Canvas.Left="238" Canvas.Top="70" Fill="#6FD6C4"><Rectangle.RenderTransform><RotateTransform Angle="-35"/></Rectangle.RenderTransform></Rectangle>
+        <Rectangle Canvas.Left="252" Canvas.Top="228" Fill="#F06A8A"><Rectangle.RenderTransform><RotateTransform Angle="62"/></Rectangle.RenderTransform></Rectangle>
+        <Rectangle Canvas.Left="20" Canvas.Top="196" Fill="#7FB2FF"><Rectangle.RenderTransform><RotateTransform Angle="-18"/></Rectangle.RenderTransform></Rectangle>
+        <Rectangle Canvas.Left="140" Canvas.Top="22" Fill="#F06A8A"><Rectangle.RenderTransform><RotateTransform Angle="75"/></Rectangle.RenderTransform></Rectangle>
+      </Canvas>
+      <DockPanel Margin="28,56,28,24">
+        <StackPanel DockPanel.Dock="Bottom" Spacing="6">
+          <TextBlock Text="{Binding VersionText}" Foreground="White" FontSize="14"/>
+          <Button Classes="link" Content="{x:Static app:Strings.SourceLink}" Foreground="#FFD166" Click="OnSource"/>
+          <TextBlock Text="{x:Static app:Strings.Credits}" Foreground="#CFC3E0" FontSize="13"/>
+        </StackPanel>
+        <StackPanel Spacing="14">
+          <Image Source="/assets/icon-256.png" Width="184" Height="184"/>
+          <TextBlock Text="OpenJamboree" Foreground="White" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center" TextWrapping="NoWrap"/>
+          <TextBlock Text="{x:Static app:Strings.Tagline}" Foreground="#E6DDF2" FontSize="15" LineHeight="22" TextAlignment="Center"/>
+        </StackPanel>
+      </DockPanel>
+    </Panel>
+
+    <DockPanel Grid.Column="1">
+      <Border DockPanel.Dock="Top" Background="#FFF0C7" Padding="40,12" IsVisible="{Binding HasUpdateText}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" IsVisible="{Binding CanUpdate}">
+            <Button Content="{x:Static app:Strings.WhatsNew}" Background="Transparent" Click="OnWhatsNew"/>
+            <Button Content="{x:Static app:Strings.UpdateNow}" Background="{StaticResource Ink}" Foreground="White" Click="OnUpdate" IsEnabled="{Binding !IsWorking}"/>
+          </StackPanel>
+          <TextBlock Classes="name" Text="{Binding UpdateText}" VerticalAlignment="Center"/>
+        </DockPanel>
+      </Border>
+
+      <Panel Margin="40,36,40,28">
+        <!-- pick the files -->
+        <DockPanel IsVisible="{Binding IsSetup}">
+          <StackPanel DockPanel.Dock="Bottom" Spacing="12">
+            <Button x:Name="InstallButton" Classes="primary" Content="{x:Static app:Strings.Install}" IsEnabled="{Binding CanInstall}" Click="OnInstall"/>
+            <TextBlock Classes="small" Text="{x:Static app:Strings.InstallHint}"/>
+          </StackPanel>
+          <ScrollViewer>
+            <StackPanel Spacing="18">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="title" Text="{x:Static app:Strings.SetupTitle}"/>
+                <TextBlock Classes="text" Text="{x:Static app:Strings.SetupText}"/>
+              </StackPanel>
+              <StackPanel>
+                <ItemsControl ItemsSource="{Binding Inputs}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="app:InputRow">
+                      <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,14">
+                        <DockPanel>
+                          <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Browse}" Click="OnBrowse" AutomationProperties.Name="{Binding Name}"/>
+                          <StackPanel Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Classes="name" Text="{Binding Name}"/>
+                            <TextBlock Classes="small" Classes.ok="{Binding IsOk}" Classes.bad="{Binding IsGone}" Text="{Binding Display}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}"/>
+                          </StackPanel>
+                        </DockPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,1" Padding="0,14">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Change}" Click="OnChangeFolder"/>
+                    <StackPanel Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                      <TextBlock Classes="name" Text="{x:Static app:Strings.InstallFolder}"/>
+                      <TextBlock Classes="small" Text="{Binding InstallDir}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding InstallDir}"/>
+                      <TextBlock Classes="small" Classes.bad="{Binding IsSpaceLow}" Text="{Binding SpaceText}"/>
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+
+        <!-- building, or stopped on an error -->
+        <DockPanel IsVisible="{Binding ShowLogArea}">
+          <StackPanel DockPanel.Dock="Top" Spacing="18" IsVisible="{Binding IsWorking}">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="title" Text="{Binding WorkingTitle}"/>
+              <TextBlock Classes="text" Text="{x:Static app:Strings.WorkingHint}"/>
+            </StackPanel>
+            <StackPanel Spacing="10">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Percent}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Ink}" VerticalAlignment="Bottom" Margin="16,0,0,0"/>
+                <TextBlock Classes="name" Text="{Binding Phase}" VerticalAlignment="Bottom"/>
+              </DockPanel>
+              <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}"/>
+              <TextBlock Classes="small" Text="{Binding ElapsedText}"/>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Top" Spacing="10" IsVisible="{Binding IsFailed}">
+            <TextBlock Classes="title" Text="{x:Static app:Strings.FailedTitle}"/>
+            <SelectableTextBlock Text="{Binding Error}" FontSize="16" LineHeight="24" Foreground="{StaticResource Red}" TextWrapping="Wrap"/>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="10" Margin="0,18,0,0">
+            <Button Content="{x:Static app:Strings.Cancel}" Click="OnCancel" IsVisible="{Binding IsWorking}"/>
+            <Button Classes="primary" Content="{x:Static app:Strings.Retry}" Click="OnInstall" IsVisible="{Binding IsFailed}"/>
+            <Button Content="{x:Static app:Strings.ChangeFiles}" Click="OnEditFiles" IsVisible="{Binding IsFailed}" VerticalAlignment="Center"/>
+            <Button Content="{x:Static app:Strings.OpenLog}" Click="OnOpenLog" IsVisible="{Binding IsFailed}" VerticalAlignment="Center"/>
+            <ToggleButton Content="{x:Static app:Strings.Details}" IsChecked="{Binding ShowLog}" IsVisible="{Binding IsWorking}"/>
+          </StackPanel>
+          <Border Margin="0,18,0,0" Background="{StaticResource Tint}" CornerRadius="10" Padding="4" IsVisible="{Binding ShowLog}">
+            <ListBox x:Name="LogList" ItemsSource="{Binding Log}" Background="Transparent">
+              <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="Padding" Value="10,1"/><Setter Property="MinHeight" Value="0"/></Style></ListBox.Styles>
+              <ListBox.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12" Foreground="{StaticResource Ink}"/></DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
+        </DockPanel>
+
+        <!-- play -->
+        <DockPanel IsVisible="{Binding IsReady}">
+          <WrapPanel DockPanel.Dock="Bottom" ItemSpacing="10" LineSpacing="10">
+            <Button Content="{x:Static app:Strings.Saves}" Click="OnSaves"/>
+            <Button Content="{x:Static app:Strings.GameFolder}" Click="OnGameFolder"/>
+            <Button Content="{x:Static app:Strings.ChangeFiles}" Click="OnEditFiles" IsEnabled="{Binding CanPlay}"/>
+            <Button Content="{x:Static app:Strings.Repair}" Click="OnRepair" IsEnabled="{Binding CanPlay}"/>
+          </WrapPanel>
+          <StackPanel Spacing="26">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="title" Text="{x:Static app:Strings.ReadyTitle}"/>
+              <TextBlock Classes="text" Text="{x:Static app:Strings.ReadyHint}"/>
+            </StackPanel>
+            <Button x:Name="PlayButton" Classes="primary play" Content="{Binding PlayText}" IsEnabled="{Binding CanPlay}" Click="OnPlay"/>
+            <TextBlock Classes="text bad" Text="{Binding Error}" IsVisible="{Binding HasError}"/>
+            <ItemsControl ItemsSource="{Binding SettingRows}" IsEnabled="{Binding CanPlay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="app:SettingRow">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="name" Text="{Binding Name}"/>
+                    <ComboBox ItemsSource="{Binding Choices}" SelectedIndex="{Binding Selected}" MinWidth="360" MinHeight="40" CornerRadius="10" FontSize="15" AutomationProperties.Name="{Binding Name}"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </DockPanel>
+      </Panel>
+    </DockPanel>
+  </Grid>
+</Window>

@@ -1,0 +1,61 @@
+# OpenJamboree desktop launcher
+
+One file to double-click: `OpenJamboree.exe` on Windows, `OpenJamboree-x86_64.AppImage` on Linux and Steam Deck. It asks
+for your base game .nsp, its update .nsp and your prod.keys, builds the game with the project's own setup step, starts it
+and keeps itself up to date. Interface in French and English, picked from the system language.
+
+Downloads: the [latest release](https://github.com/Corrosive35/OpenJamboree/releases/latest). The Windows file isn't signed, so
+SmartScreen may warn the first time (More info, Run anyway).
+
+The game can't be built in advance: it is compiled on the player's PC from their own dump. What is built for every release
+is the launcher with that release's package inside.
+
+## How it follows the main project
+
+`.github/workflows/launcher.yml` looks at the latest release of `Fulixts/OpenJamboree` every hour. A release that has no
+launcher yet is checked out at its tag, packaged with its own `launcher/make_release.*`, tested and published here as
+`launcher-v<upstream version>.<build>`. This repository's branch doesn't have to be synced for that, and a merge conflict
+can't hold an update back. It also means the game code always comes from the main project: changes made to it in this fork
+are not in the launcher unless `UPSTREAM` in the workflow points here.
+
+Installed launchers look at those releases when they start, offer the new one, check its SHA-256, replace themselves and
+rebuild what changed. Saves, settings and the unpacked dump stay. The setup step reads the .nsp files and prod.keys again
+for each release, so keep them: the launcher refuses to update a working game when they are gone.
+
+The launcher reads the package's `recomplauncher.json` (files to ask for, setup command, program to start, settings), so an
+upstream change there needs no change here. When something does break, the made-up game test fails, nothing is published
+and the workflow is tried again once a day.
+
+## On Linux
+
+A Steam Deck has no compiler and no X11 headers, so the AppImage brings Python, SDL2 and the release's runtime already
+built, and downloads the GCC that `tool/get_deps.py` pins. `linux/prepare_appimage.py` makes those two changes around
+upstream's `launcher/prepare.py`; everything else in the setup is upstream's. It also escapes the install folder in that
+GCC's `specs` file, or linking fails when the folder's name has a space. Needs glibc 2.35 or newer (Ubuntu 22.04).
+
+## Where things go
+
+| | Windows | Linux |
+| --- | --- | --- |
+| Game, dump, saves (can be changed in the launcher) | `%LOCALAPPDATA%\OpenJamboree` | `~/.local/share/OpenJamboree` |
+| The launcher's settings (paths only) | `%LOCALAPPDATA%\OpenJamboree Launcher` | `~/.config/openjamboree-launcher` |
+
+Options: `--play` starts the game right away when it is built (for a Steam shortcut), `--setup --input game=... --input
+update=... --input keys=...` does the setup without a window, `--install-dir` picks the folder.
+
+## Building it
+
+Needs the .NET 10 SDK, Python and git, and a checkout of the release to package:
+
+```
+git clone --branch v0.4.18 https://github.com/Fulixts/OpenJamboree.git ../upstream
+powershell -ExecutionPolicy Bypass -File desktop/build_windows.ps1 -Source ../upstream -Upstream 0.4.18   # OpenJamboree.exe
+desktop/build_appimage.sh ../upstream 0.4.18                                                              # the AppImage
+```
+
+Both write to `desktop/out/`. Tests:
+
+- `dotnet test desktop/tests/Unit`: the logic, and the window drawn without a desktop (`SCREENSHOTS=<folder>` keeps the pictures).
+- `python desktop/tests/e2e.py --launcher ... --payload desktop/out/payload.zip --fake-extract ...`: the whole setup, an
+  update and a wrong file, on a one-function program made by `tests/FakeExtract` in the place of the game. No Nintendo data;
+  the built program is never started.

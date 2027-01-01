@@ -1,0 +1,189 @@
+# The desktop launcher (desktop/): OpenJamboree.exe and OpenJamboree-x86_64.AppImage for every release of the main
+# project. Every hour it looks at UPSTREAM's latest release; one that has no launcher yet is packaged, tested with a
+# made-up game and published here as launcher-v<upstream version>.<build>. Installed launchers update from there.
+# A change to desktop/ on main publishes a new build of the current version. Pull requests only build and test.
+name: launcher
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/launcher.yml']
+  pull_request:
+    paths: ['desktop/**', '.github/workflows/launcher.yml']
+  workflow_dispatch:
+    inputs:
+      upstream:
+        description: 'Release tag of the main project to build (empty: the latest)'
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: launcher-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UPSTREAM: Fulixts/OpenJamboree
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write   # keeps the schedule on, and reads the failure marks below
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      revision: ${{ steps.plan.outputs.revision }}
+      failed-key: ${{ steps.plan.outputs.failed-key }}
+    steps:
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ inputs.upstream }}
+        run: |
+          tag="${WANTED:-$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)}"
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a release tag: $tag"; exit 1; }
+          version=${tag#v}
+          last=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/launcher-v$version." --jq '.[].ref' | sed 's/.*\.//' | sort -n | tail -1)
+          # a release that doesn't build is tried once a day, not every hour
+          key="launcher-failed-$tag-$GITHUB_SHA-$(date -u +%F)"
+          build=1
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            if [ -n "$last" ]; then build=0; echo "launcher-v$version.$last is already out"
+            elif [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=$key" --jq .total_count)" != 0 ]; then build=0; echo "$tag already failed today"; fi
+          fi
+          { echo "build=$build"; echo "tag=$tag"; echo "version=$version"; echo "revision=$(( ${last:-0} + 1 ))"; echo "failed-key=$key"; } | tee -a "$GITHUB_OUTPUT"
+      - name: Keep the schedule on (GitHub turns it off after 60 days without a commit)
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/launcher.yml/enable"
+
+  windows:
+    needs: plan
+    if: needs.plan.outputs.build == '1'
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ env.UPSTREAM }}
+          ref: ${{ needs.plan.outputs.tag }}
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.14' }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - name: Unit and window tests
+        run: dotnet test desktop/tests/Unit -nologo
+      - name: Build OpenJamboree.exe
+        shell: pwsh
+        run: ./desktop/build_windows.ps1 -Source upstream -Upstream "${{ needs.plan.outputs.version }}" -Revision ${{ needs.plan.outputs.revision }} -Repository "$env:GITHUB_REPOSITORY"
+      - name: The package inside is complete
+        shell: bash
+        run: desktop/out/OpenJamboree.exe --self-test
+      - name: The window opens
+        shell: pwsh
+        run: |
+          $p = Start-Process desktop/out/OpenJamboree.exe -ArgumentList '--config-dir', "$env:RUNNER_TEMP/config" -PassThru
+          for ($i = 0; $i -lt 60 -and -not $p.HasExited -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep 1; $p.Refresh() }
+          if ($p.HasExited -or $p.MainWindowTitle -ne 'OpenJamboree') { throw "no window (title '$($p.MainWindowTitle)')" }
+          $p.Kill()
+      - name: Whole setup on a made-up game
+        shell: bash
+        run: |
+          dotnet publish desktop/tests/FakeExtract -c Release -r win-x64 -o "$RUNNER_TEMP/fake" -v q
+          python desktop/tests/e2e.py --launcher desktop/out/OpenJamboree.exe --payload desktop/out/payload.zip \
+            --fake-extract "$RUNNER_TEMP/fake/nsp_extract.exe" --gcc upstream/gcc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: desktop/out/OpenJamboree.exe
+          if-no-files-found: error
+
+  linux:
+    needs: plan
+    if: needs.plan.outputs.build == '1'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ env.UPSTREAM }}
+          ref: ${{ needs.plan.outputs.tag }}
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - name: Build packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential cmake git nasm libx11-dev libgl-dev xvfb xauth x11-utils
+      - name: Unit and window tests
+        run: dotnet test desktop/tests/Unit -nologo
+      - name: Build the AppImage
+        run: desktop/build_appimage.sh upstream "${{ needs.plan.outputs.version }}" ${{ needs.plan.outputs.revision }} "$GITHUB_REPOSITORY"
+      - name: The package inside is complete
+        run: APPIMAGE_EXTRACT_AND_RUN=1 desktop/out/OpenJamboree-x86_64.AppImage --self-test
+      - name: The window opens
+        run: xvfb-run -a bash desktop/tests/window.sh desktop/out/OpenJamboree-x86_64.AppImage
+      - name: Whole setup on a made-up game, on Ubuntu 22.04 without a compiler or headers
+        run: |
+          dotnet publish desktop/tests/FakeExtract -c Release -r linux-x64 --self-contained -o /tmp/fake -v q
+          docker run --rm -v "$PWD/desktop:/desktop:ro" -v /tmp/fake:/fake:ro ubuntu:22.04 bash -ec '
+            apt-get update -qq && apt-get install -y -qq --no-install-recommends python3 ca-certificates libstdc++6 >/dev/null
+            if command -v gcc; then exit 1; fi
+            python3 /desktop/tests/e2e.py --launcher /desktop/out/OpenJamboree-x86_64.AppImage \
+              --payload /desktop/out/payload.zip --fake-extract /fake/nsp_extract'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: desktop/out/OpenJamboree-x86_64.AppImage
+          if-no-files-found: error
+
+  publish:
+    needs: [plan, windows, linux]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          REVISION: ${{ needs.plan.outputs.revision }}
+        run: |
+          cat > notes.md <<EOF
+          Launcher for [OpenJamboree $TAG](https://github.com/$UPSTREAM/releases/tag/$TAG), which has the list of changes in the game.
+
+          - Windows 10/11: download **OpenJamboree.exe** and double-click it. It isn't signed, so Windows may show a blue warning the first time: More info, then Run anyway.
+          - Linux x86_64 and Steam Deck: download **OpenJamboree-x86_64.AppImage**, allow it to run (Properties > Permissions, or \`chmod +x\`) and open it.
+
+          You need your own dump of the game: the base .nsp, its update .nsp and your prod.keys. No game files are included or downloaded.
+          The launcher updates itself from this page. Built on SwitchRecomp by MZ Labs, AGPL v3.
+          EOF
+          gh release create "launcher-v$VERSION.$REVISION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "OpenJamboree $VERSION (launcher build $REVISION)" --notes-file notes.md \
+            out/OpenJamboree.exe out/OpenJamboree-x86_64.AppImage
+
+  # remembered for the day, so the hourly check doesn't build the same broken release again and again
+  failed:
+    needs: [plan, windows, linux]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: date > failed.txt
+      - uses: actions/cache/save@v4
+        with:
+          path: failed.txt
+          key: ${{ needs.plan.outputs.failed-key }}

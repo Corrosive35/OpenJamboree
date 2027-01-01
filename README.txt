@@ -8,6 +8,10 @@ OPENJAMBOREE: HOW TO START (read this first)
   from your own dump, and that is what makes games\SuperMarioPartyJamboree.exe.
   You need your base game .nsp, its 2.3.0 update .nsp and your prod.keys.
 
+  One file to double-click instead: OpenJamboree.exe (Windows) or the AppImage
+  (Linux, Steam Deck) from https://github.com/Corrosive35/OpenJamboree/releases/latest.
+  It asks for the same three files, builds the game and keeps itself up to date.
+
   Easy way: the Recomp Launcher (https://recomplauncher.com). It installs this
   release, asks for those three files, builds the game (20 to 40 minutes the
   first time) and starts it. After 45%, the launcher counts generated chunks and compiled files;

@@ -1,0 +1,12 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:app="using:OpenJamboree.Desktop"
+        x:Class="OpenJamboree.Desktop.Views.ConfirmWindow" Title="OpenJamboree" Icon="/assets/icon.ico" Width="460" SizeToContent="Height"
+        CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Background="White">
+  <StackPanel Margin="28" Spacing="12">
+    <TextBlock Classes="title" FontSize="22" Text="{x:Static app:Strings.QuitTitle}"/>
+    <TextBlock Classes="text" Text="{x:Static app:Strings.QuitText}"/>
+    <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="10" Margin="0,8,0,0">
+      <Button Content="{x:Static app:Strings.QuitYes}" Click="OnYes"/>
+      <Button Content="{x:Static app:Strings.QuitNo}" Background="{StaticResource Ink}" Foreground="White" Click="OnNo" IsDefault="True" IsCancel="True"/>
+    </WrapPanel>
+  </StackPanel>
+</Window>

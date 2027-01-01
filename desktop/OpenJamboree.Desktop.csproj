@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- OpenJamboree desktop launcher. Built by desktop/build_windows.ps1 and desktop/build_appimage.sh, which pass
+       PayloadZip (the release package it installs), UpstreamVersion, Version and UpdateRepository. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>OpenJamboree</AssemblyName>
+    <RootNamespace>OpenJamboree.Desktop</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ApplicationIcon>assets/icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version Condition="'$(Version)' == ''">0.0.0.0</Version>
+    <UpstreamVersion Condition="'$(UpstreamVersion)' == ''">dev</UpstreamVersion>
+    <Company>OpenJamboree</Company>
+    <Product>OpenJamboree</Product>
+    <Description>OpenJamboree launcher</Description>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <!-- Linux desktops don't all have the ICU version .NET wants; nothing here needs it -->
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('linux'))">
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="*.cs;Core/**/*.cs;Views/**/*.cs" />
+    <InternalsVisibleTo Include="OpenJamboree.Desktop.Tests" />
+    <AvaloniaResource Include="assets/icon.ico" />
+    <AvaloniaResource Include="../docs/art/icon-256.png" Link="assets/icon-256.png" />
+    <AssemblyMetadata Include="UpstreamVersion" Value="$(UpstreamVersion)" />
+    <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
+    <EmbeddedResource Include="$(PayloadZip)" LogicalName="payload.zip" Condition="'$(PayloadZip)' != ''" />
+  </ItemGroup>
+</Project>
